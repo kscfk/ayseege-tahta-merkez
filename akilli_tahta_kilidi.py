@@ -45,7 +45,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.1"
+SURUM = "18.2"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -151,6 +151,8 @@ VARSAYILAN_AYARLAR = {
     "egitim_kullanicilari": ["*"],
     "tema": "Obsidyen Koyu",
     "duyuru": "",
+    "duyuru_baslangic": "",
+    "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
     "ders_araliklari": VARSAYILAN_DERSLER,
 }
@@ -333,6 +335,62 @@ def parse_saat(saat_str: str) -> time:
     return time(hour=saat, minute=dakika)
 
 
+def _tarih_saat_coz(metin: str, bitis_mi: bool = False):
+    s = (metin or "").strip()
+    if not s:
+        return None
+    for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%d.%m.%Y %H:%M", "%Y-%m-%d", "%d.%m.%Y"):
+        try:
+            dt = datetime.strptime(s, fmt)
+            if fmt in ("%Y-%m-%d", "%d.%m.%Y") and bitis_mi:
+                dt = dt.replace(hour=23, minute=59, second=59)
+            return dt
+        except ValueError:
+            continue
+    return None
+
+
+def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
+    """
+    Süreli veya süresiz duyuruyu çözer.
+    Hem ayrı duyuru_baslangic / duyuru_bitis alanlarını hem de
+    OTA uyumlu '[2026-12-04 14:25] Metin' veya '[2026-12-04 08:25 | 2026-12-04 14:25] Metin'
+    biçimini destekler. Süresi dolmuşsa boş string döndürür.
+    """
+    ham = (ayar.get("duyuru") or "").strip()
+    if not ham:
+        return ""
+    simdi = simdi_dt or datetime.now()
+    bas_str = (ayar.get("duyuru_baslangic") or "").strip()
+    bit_str = (ayar.get("duyuru_bitis") or "").strip()
+    metin = ham
+
+    # Başta [bitiş] veya [başlangıç | bitiş] etiketi varsa ayıkla
+    if ham.startswith("[") and "]" in ham:
+        etiket, _, kalan = ham[1:].partition("]")
+        kalan = kalan.strip()
+        if "|" in etiket:
+            p1, _, p2 = etiket.partition("|")
+            if _tarih_saat_coz(p1) is not None or _tarih_saat_coz(p2, True) is not None:
+                bas_str = p1.strip() or bas_str
+                bit_str = p2.strip() or bit_str
+                metin = kalan
+        else:
+            if _tarih_saat_coz(etiket, True) is not None:
+                bit_str = etiket.strip()
+                metin = kalan
+
+    if not metin:
+        return ""
+    bas_dt = _tarih_saat_coz(bas_str, bitis_mi=False)
+    bit_dt = _tarih_saat_coz(bit_str, bitis_mi=True)
+    if bas_dt is not None and simdi < bas_dt:
+        return ""
+    if bit_dt is not None and simdi >= bit_dt:
+        return ""
+    return metin
+
+
 def kullanici_listesi_temizle(deger) -> list:
     if isinstance(deger, str):
         parcalar = [p.strip().lower() for p in deger.split(",") if p.strip()]
@@ -358,6 +416,8 @@ def ayarlari_yukle() -> dict:
         "egitim_kullanicilari": list(VARSAYILAN_AYARLAR["egitim_kullanicilari"]),
         "tema": VARSAYILAN_AYARLAR["tema"],
         "duyuru": VARSAYILAN_AYARLAR["duyuru"],
+        "duyuru_baslangic": VARSAYILAN_AYARLAR["duyuru_baslangic"],
+        "duyuru_bitis": VARSAYILAN_AYARLAR["duyuru_bitis"],
         "guncelleme_url": VARSAYILAN_AYARLAR["guncelleme_url"],
         "ders_araliklari": [list(d) for d in VARSAYILAN_DERSLER],
     }
@@ -395,6 +455,10 @@ def ayarlari_yukle() -> dict:
                     ayar["tema"] = veri["tema"]
                 if isinstance(veri.get("duyuru"), str):
                     ayar["duyuru"] = veri["duyuru"].strip()
+                if isinstance(veri.get("duyuru_baslangic"), str):
+                    ayar["duyuru_baslangic"] = veri["duyuru_baslangic"].strip()
+                if isinstance(veri.get("duyuru_bitis"), str):
+                    ayar["duyuru_bitis"] = veri["duyuru_bitis"].strip()
                 if isinstance(veri.get("guncelleme_url"), str):
                     ayar["guncelleme_url"] = veri["guncelleme_url"].strip().rstrip("/")
                 if isinstance(veri.get("ders_araliklari"), list) and len(veri["ders_araliklari"]) > 0:
@@ -1068,12 +1132,12 @@ class AkilliTahtaKilidi:
         self._gunun_mesajini_guncelle(self.son_tarih)
 
         self.duyuru_kart = tk.Frame(
-            self.alt_cerceve, bg=t["BG_KART"], highlightbackground=t["ALTIN"], highlightthickness=2, padx=28, pady=18
+            self.alt_cerceve, bg=t["BG_KART"], highlightbackground=t["ALTIN"], highlightthickness=2, padx=24, pady=10
         )
         self.duyuru_etiket = tk.Label(
             self.duyuru_kart,
             text="",
-            font=("DejaVu Sans", 20, "bold"),
+            font=("DejaVu Sans", 17, "bold"),
             fg=t["ALTIN"],
             bg=t["BG_KART"],
             wraplength=max(760, int(self.ekran_w * 0.84)),
@@ -1455,9 +1519,18 @@ class AkilliTahtaKilidi:
         # --- SEKME 3: DUYURU, GÜNCELLEME, TEMA & ŞİFRE ---
         s3 = sekme_cerceveleri["3. Duyuru, Güncelleme & Şifre"]
 
-        tk.Label(s3, text="Kilit Ekranı Duyurusu (Boş bırakılırsa bilmece ve günün sözü gösterilir):", font=("DejaVu Sans", 12, "bold"), fg=t["ALTIN"], bg=t["BG_KART"]).pack(anchor="w")
+        tk.Label(s3, text="Kilit Ekranı Duyurusu (Bilmecenin üzerinde görünür; bitiş saati için '[2026-12-04 14:25] Metin' yazabilirsiniz):", font=("DejaVu Sans", 11, "bold"), fg=t["ALTIN"], bg=t["BG_KART"]).pack(anchor="w")
         duyuru_var = tk.StringVar(value=self.ayarlar.get("duyuru", ""))
-        tk.Entry(s3, textvariable=duyuru_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=7, pady=(4, 14))
+        tk.Entry(s3, textvariable=duyuru_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=7, pady=(4, 8))
+
+        duyuru_zaman_f = tk.Frame(s3, bg=t["BG_KART"])
+        duyuru_zaman_f.pack(fill="x", pady=(0, 12))
+        duyuru_bas_var = tk.StringVar(value=self.ayarlar.get("duyuru_baslangic", ""))
+        duyuru_bit_var = tk.StringVar(value=self.ayarlar.get("duyuru_bitis", ""))
+        tk.Label(duyuru_zaman_f, text="Başlangıç (YYYY-AA-GG SS:DD):", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"]).pack(side="left")
+        tk.Entry(duyuru_zaman_f, textvariable=duyuru_bas_var, width=18, font=("DejaVu Sans", 10), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", justify="center").pack(side="left", padx=(6, 18), ipady=4)
+        tk.Label(duyuru_zaman_f, text="Bitiş (YYYY-AA-GG SS:DD):", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"]).pack(side="left")
+        tk.Entry(duyuru_zaman_f, textvariable=duyuru_bit_var, width=18, font=("DejaVu Sans", 10), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", justify="center").pack(side="left", padx=(6, 0), ipady=4)
 
         tk.Label(s3, text="Uzaktan Güncelleme Adresi (GitHub Raw Klasör URL):", font=("DejaVu Sans", 12, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w")
         guncelleme_url_var = tk.StringVar(value=self.ayarlar.get("guncelleme_url", ""))
@@ -1560,6 +1633,8 @@ class AkilliTahtaKilidi:
                 "egitim_kullanicilari": kullanici_listesi_temizle(egitim_kul_var.get()) or ["*"],
                 "tema": tema_var.get(),
                 "duyuru": duyuru_var.get().strip(),
+                "duyuru_baslangic": duyuru_bas_var.get().strip(),
+                "duyuru_bitis": duyuru_bit_var.get().strip(),
                 "guncelleme_url": guncelleme_url_var.get().strip().rstrip("/"),
                 "ders_araliklari": yeni_dersler,
             }
@@ -1615,20 +1690,20 @@ class AkilliTahtaKilidi:
                 self.temayi_uygula(yeni_ayar["tema"])
             self._duyuru_gorunumunu_guncelle()
 
-    def _duyuru_gorunumunu_guncelle(self):
-        duyuru = (self.ayarlar.get("duyuru") or "").strip()
+    def _duyuru_gorunumunu_guncelle(self, simdi_dt: datetime = None):
+        duyuru = aktif_duyuru_getir(self.ayarlar, simdi_dt)
+        if not self.bilmece_kart.winfo_ismapped():
+            self.bilmece_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
+        if not self.soz_kart.winfo_ismapped():
+            self.soz_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
+
         if duyuru:
-            self.bilmece_kart.pack_forget()
-            self.soz_kart.pack_forget()
             self.duyuru_etiket.config(text=f"Duyuru : {duyuru}")
             if not self.duyuru_kart.winfo_ismapped():
-                self.duyuru_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
+                self.duyuru_kart.pack(fill="x", pady=(0, 8), before=self.bilmece_kart)
         else:
-            self.duyuru_kart.pack_forget()
-            if not self.bilmece_kart.winfo_ismapped():
-                self.bilmece_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
-            if not self.soz_kart.winfo_ismapped():
-                self.soz_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
+            if self.duyuru_kart.winfo_ismapped():
+                self.duyuru_kart.pack_forget()
 
     def _acilis_uyari_goster(self, kalan_sn: int):
         self.acilis_uyari_sayac.config(text=f"{kalan_sn} saniye kaldı")
@@ -1981,6 +2056,7 @@ class AkilliTahtaKilidi:
             self._gunun_mesajini_guncelle(bugun)
 
         self.saat_etiket.config(text=simdi.strftime("%H:%M:%S"))
+        self._duyuru_gorunumunu_guncelle(simdi)
 
         # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
         kapatma_kalan_sn = None
