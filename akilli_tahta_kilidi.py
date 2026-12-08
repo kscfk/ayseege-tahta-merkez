@@ -49,7 +49,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.6"
+SURUM = "18.7"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1354,34 +1354,32 @@ class AkilliTahtaKilidi:
             self.yonetici_pencere.lift()
             return
 
-        try:
-            self.root.grab_release()
-        except tk.TclError:
-            pass
-
         t = self.tema
-        win = tk.Toplevel(self.root)
-        win.title(f"Yönetici Ayar Paneli (v{SURUM}) — Beyoğlu / Ayşe Ege MTAL")
-        win.configure(bg=t["BG_ANA"])
-        win.attributes("-topmost", True)
-        win.resizable(True, True)
-
-        # Akıllı tahta ekranına göre tam boya yakın (%94 genişlik x %92 yükseklik) ortalanmış pencere
+        # Kilit ekranının (overrideredirect) üzerinde kesin görünmesi için pencere içi katman
         pw = max(920, min(self.ekran_w - 24, int(self.ekran_w * 0.94)))
         ph = max(640, min(self.ekran_h - 24, int(self.ekran_h * 0.92)))
-        px = max(0, (self.ekran_w - pw) // 2)
-        py_pos = max(0, (self.ekran_h - ph) // 2)
-        win.geometry(f"{pw}x{ph}+{px}+{py_pos}")
-        self.yonetici_pencere = win
+        katman = tk.Frame(self.root, bg=t["BG_ANA"])
+        katman.place(relx=0, rely=0, relwidth=1, relheight=1)
+        katman.lift()
+        self.yonetici_pencere = katman
+
+        win = tk.Frame(
+            katman,
+            bg=t["BG_ANA"],
+            highlightbackground=t["VURGU"],
+            highlightthickness=2,
+        )
+        win.place(relx=0.5, rely=0.5, anchor="center", width=pw, height=ph)
 
         def paneli_kapat():
-            win.destroy()
+            try:
+                katman.destroy()
+            except tk.TclError:
+                pass
             self.yonetici_pencere = None
             if self.kilitli:
                 self._en_uste_zorla()
                 self._global_yakala()
-
-        win.protocol("WM_DELETE_WINDOW", paneli_kapat)
 
         # ÜST BAŞLIK
         ust_bar = tk.Frame(win, bg=t["BG_ANA"])
@@ -1457,7 +1455,7 @@ class AkilliTahtaKilidi:
                     pass
             paneli_kapat()
 
-        win.protocol("WM_DELETE_WINDOW", _kapat_temizle)
+        # Frame katmanında WM_DELETE_WINDOW gerekmez
 
         sekme_cerceveleri = {}
         sekme_butonlari = {}
@@ -2541,13 +2539,12 @@ class AkilliTahtaKilidi:
                 pass
         elif panel_acik:
             try:
+                self.root.lift()
+                self.root.attributes("-topmost", True)
                 if sinif_acik:
-                    self.root.lift()
-                    self.root.attributes("-topmost", True)
                     self.sinif_giris_pencere.lift()
                 else:
                     self.yonetici_pencere.lift()
-                    self.yonetici_pencere.attributes("-topmost", True)
             except tk.TclError:
                 pass
         elif self.uyari_pencere is not None:
