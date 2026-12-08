@@ -49,7 +49,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.4"
+SURUM = "18.5"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1806,70 +1806,127 @@ class AkilliTahtaKilidi:
             self.sinif_giris_pencere.lift()
             return
 
-        try:
-            self.root.grab_release()
-        except tk.TclError:
-            pass
-
         t = self.tema
-        win = tk.Toplevel(self.root)
-        win.title("Sınıf Adı Tanımlama (Tek Seferlik)")
-        win.configure(bg=t["BG_ANA"])
-        win.attributes("-topmost", True)
-        win.resizable(False, False)
-        self.sinif_giris_pencere = win
+        # Ana kilit penceresinin üzerinde tam ekran ayrı bir katman (X11 odak ve dokunmatik sorunsuz)
+        katman = tk.Frame(self.root, bg=t["BG_ANA"])
+        katman.place(relx=0, rely=0, relwidth=1, relheight=1)
+        katman.lift()
+        self.sinif_giris_pencere = katman
 
         def kapat():
-            win.destroy()
+            try:
+                katman.destroy()
+            except tk.TclError:
+                pass
             self.sinif_giris_pencere = None
             if self.kilitli:
                 self._en_uste_zorla()
                 self._global_yakala()
 
-        win.protocol("WM_DELETE_WINDOW", kapat)
+        kart = tk.Frame(
+            katman,
+            bg=t["BG_KART"],
+            highlightbackground=t["ALTIN"],
+            highlightthickness=2,
+            padx=36,
+            pady=28,
+        )
+        kart.place(relx=0.5, rely=0.5, anchor="center")
 
-        kart = tk.Frame(win, bg=t["BG_KART"], highlightbackground=t["ALTIN"], highlightthickness=2, padx=28, pady=22)
-        kart.pack(padx=16, pady=16, fill="both", expand=True)
+        baslik_lbl = tk.Label(
+            kart,
+            text="SINIF ADI TANIMLAMA",
+            font=("DejaVu Sans", 18, "bold"),
+            fg=t["ALTIN"],
+            bg=t["BG_KART"],
+        )
+        baslik_lbl.pack(pady=(0, 6))
 
-        tk.Label(kart, text="SINIF ADI TANIMLAMA", font=("DejaVu Sans", 15, "bold"), fg=t["ALTIN"], bg=t["BG_KART"]).pack(pady=(0, 6))
-        tk.Label(kart, text="Önce giriş şifresini (bilbil) girin, ardından sınıf adını kaydedin.", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"]).pack(pady=(0, 12))
+        aciklama_lbl = tk.Label(
+            kart,
+            text="Devam etmek için sınıf tanımlama şifresini girin.",
+            font=("DejaVu Sans", 12),
+            fg=t["ALT_METIN"],
+            bg=t["BG_KART"],
+        )
+        aciklama_lbl.pack(pady=(0, 14))
 
-        tk.Label(kart, text="Giriş Şifresi:", font=("DejaVu Sans", 11, "bold"), fg=t["METIN"], bg=t["BG_KART"]).pack(anchor="w")
+        # AŞAMA 1: ŞİFRE ALANI
+        sifre_alani = tk.Frame(kart, bg=t["BG_KART"])
+        sifre_alani.pack(fill="x")
+
+        tk.Label(
+            sifre_alani,
+            text="Şifre:",
+            font=("DejaVu Sans", 12, "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+        ).pack(anchor="w")
+
         sifre_v = tk.StringVar()
-        sifre_e = tk.Entry(kart, textvariable=sifre_v, show="•", font=("DejaVu Sans", 14), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", width=24, justify="center")
-        sifre_e.pack(ipady=6, pady=(4, 10))
+        sifre_e = tk.Entry(
+            sifre_alani,
+            textvariable=sifre_v,
+            show="•",
+            font=("DejaVu Sans", 17),
+            bg=t["BG_GIRIS"],
+            fg=t["METIN"],
+            insertbackground=t["METIN"],
+            relief="flat",
+            width=22,
+            justify="center",
+        )
+        sifre_e.pack(ipady=8, pady=(4, 12))
 
-        aktif_alan = {"entry": sifre_e, "var": sifre_v}
-        sifre_e.bind("<FocusIn>", lambda _e: aktif_alan.update({"entry": sifre_e, "var": sifre_v}))
+        # AŞAMA 2: SINIF ADI ALANI (şifre doğrulanınca açılır)
+        sinif_alani = tk.Frame(kart, bg=t["BG_KART"])
+        tk.Label(
+            sinif_alani,
+            text="Sınıf / Atölye Adı (Örn: 10A, 11B, BTA2):",
+            font=("DejaVu Sans", 12, "bold"),
+            fg=t["YESIL"],
+            bg=t["BG_KART"],
+        ).pack(anchor="w")
 
         sinif_v = tk.StringVar()
-        sinif_cerceve = tk.Frame(kart, bg=t["BG_KART"])
-        tk.Label(sinif_cerceve, text="Sınıf / Atölye Adı (Örn: 10A, 11B, BTA2):", font=("DejaVu Sans", 11, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w")
-        sinif_e = tk.Entry(sinif_cerceve, textvariable=sinif_v, font=("DejaVu Sans", 15, "bold"), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", width=24, justify="center")
-        sinif_e.pack(ipady=6, pady=(4, 10))
-        sinif_e.bind("<FocusIn>", lambda _e: aktif_alan.update({"entry": sinif_e, "var": sinif_v}))
+        sinif_e = tk.Entry(
+            sinif_alani,
+            textvariable=sinif_v,
+            font=("DejaVu Sans", 18, "bold"),
+            bg=t["BG_GIRIS"],
+            fg=t["METIN"],
+            insertbackground=t["METIN"],
+            relief="flat",
+            width=22,
+            justify="center",
+        )
+        sinif_e.pack(ipady=8, pady=(4, 12))
 
-        durum_l = tk.Label(kart, text="", font=("DejaVu Sans", 10, "bold"), fg="#FCA5A5", bg=t["BG_KART"])
-        durum_l.pack(pady=(0, 8))
+        durum_l = tk.Label(kart, text="", font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_KART"])
+        durum_l.pack(pady=(0, 10))
 
+        aktif_alan = {"entry": sifre_e, "var": sifre_v}
         dogrulandi = {"ok": False}
 
+        def _sifre_normalize(metin: str) -> str:
+            return metin.strip().replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
+
         def sifre_dogrula(_event=None):
-            if sifre_ozetle(sifre_v.get()) == SINIF_GIRIS_SIFRE_HASH:
+            temiz = _sifre_normalize(sifre_v.get())
+            if sifre_ozetle(temiz) == SINIF_GIRIS_SIFRE_HASH:
                 dogrulandi["ok"] = True
-                sifre_e.config(state="disabled")
+                sifre_alani.pack_forget()
                 dogrula_btn.pack_forget()
-                sinif_cerceve.pack(fill="x", before=durum_l)
-                kaydet_btn.pack(side="left", padx=(0, 8), before=iptal_btn)
-                durum_l.config(text="Şifre doğrulandı. Sınıf adını yazıp Kaydet'e basın.", fg=t["YESIL"])
+                aciklama_lbl.config(text="Sınıf adını yazıp Onayla butonuna basın.")
+                sinif_alani.pack(fill="x", before=durum_l)
+                kaydet_btn.pack(side="left", padx=(0, 10), before=iptal_btn)
+                durum_l.config(text="", fg=t["YESIL"])
+                aktif_alan["entry"] = sinif_e
+                aktif_alan["var"] = sinif_v
                 sinif_e.focus_force()
-                aktif_alan.update({"entry": sinif_e, "var": sinif_v})
-                win.update_idletasks()
-                w, h = win.winfo_reqwidth(), win.winfo_reqheight()
-                win.geometry(f"{w}x{h}+{(self.ekran_w - w)//2}+{(self.ekran_h - h)//2}")
             else:
                 sifre_v.set("")
-                durum_l.config(text="Hatalı şifre!", fg="#FCA5A5")
+                durum_l.config(text="Hatalı şifre! Lütfen tekrar deneyin.", fg="#FCA5A5")
                 sifre_e.focus_force()
 
         def sinif_kaydet(_event=None):
@@ -1878,6 +1935,7 @@ class AkilliTahtaKilidi:
             girilen_sinif = sinif_v.get().strip().upper()
             if len(girilen_sinif) < 2:
                 durum_l.config(text="Lütfen geçerli bir sınıf adı girin (örn: 10A, BTA2).", fg="#FCA5A5")
+                sinif_e.focus_force()
                 return
             yerel_sinif_adi_kaydet(girilen_sinif)
             self._temel_ayarlar["sinif_adi"] = girilen_sinif
@@ -1887,14 +1945,50 @@ class AkilliTahtaKilidi:
             kapat()
 
         btn_f = tk.Frame(kart, bg=t["BG_KART"])
-        btn_f.pack(pady=(0, 8))
-        dogrula_btn = tk.Button(btn_f, text="Şifreyi Doğrula", command=sifre_dogrula, font=("DejaVu Sans", 11, "bold"), fg="#05070D", bg=t["VURGU"], relief="flat", padx=16, pady=7, cursor="hand2")
-        dogrula_btn.pack(side="left", padx=(0, 8))
-        kaydet_btn = tk.Button(btn_f, text="Kaydet ve Kapat", command=sinif_kaydet, font=("DejaVu Sans", 11, "bold"), fg="#05070D", bg=t["YESIL"], relief="flat", padx=16, pady=7, cursor="hand2")
-        iptal_btn = tk.Button(btn_f, text="İptal", command=kapat, font=("DejaVu Sans", 11, "bold"), fg=t["METIN"], bg=t["BG_GIRIS"], relief="flat", padx=16, pady=7, cursor="hand2")
+        btn_f.pack(pady=(0, 12))
+
+        dogrula_btn = tk.Button(
+            btn_f,
+            text="Şifreyi Onayla",
+            command=sifre_dogrula,
+            font=("DejaVu Sans", 12, "bold"),
+            fg="#05070D",
+            bg=t["VURGU"],
+            relief="flat",
+            padx=20,
+            pady=8,
+            cursor="hand2",
+        )
+        dogrula_btn.pack(side="left", padx=(0, 10))
+
+        kaydet_btn = tk.Button(
+            btn_f,
+            text="Onayla ve Kaydet",
+            command=sinif_kaydet,
+            font=("DejaVu Sans", 12, "bold"),
+            fg="#05070D",
+            bg=t["YESIL"],
+            relief="flat",
+            padx=20,
+            pady=8,
+            cursor="hand2",
+        )
+
+        iptal_btn = tk.Button(
+            btn_f,
+            text="İptal",
+            command=kapat,
+            font=("DejaVu Sans", 12, "bold"),
+            fg=t["METIN"],
+            bg=t["BG_GIRIS"],
+            relief="flat",
+            padx=20,
+            pady=8,
+            cursor="hand2",
+        )
         iptal_btn.pack(side="left")
 
-        # Kompakt ekran klavyesi
+        # Dokunmatik ekran klavyesi
         klv_f = tk.Frame(kart, bg=t["BG_KART"])
         klv_f.pack(pady=(4, 0))
         for satir in (
@@ -1904,13 +1998,11 @@ class AkilliTahtaKilidi:
             ["z", "x", "c", "v", "b", "n", "m", "ö", "ç", "⌫", "Sil"],
         ):
             sf = tk.Frame(klv_f, bg=t["BG_KART"])
-            sf.pack(pady=1)
+            sf.pack(pady=2)
             for tus in satir:
                 def _bas(ch=tus):
                     v = aktif_alan["var"]
                     e = aktif_alan["entry"]
-                    if str(e.cget("state")) == "disabled":
-                        return
                     if ch == "⌫":
                         v.set(v.get()[:-1])
                     elif ch == "Sil":
@@ -1918,19 +2010,28 @@ class AkilliTahtaKilidi:
                     else:
                         v.set(v.get() + ch)
                         e.icursor(tk.END)
+                    e.focus_force()
+
                 tk.Button(
-                    sf, text=tus, command=_bas, font=("DejaVu Sans", 10, "bold"),
-                    fg=t["METIN"], bg=t["BG_GIRIS"], activebackground=t["VURGU"], activeforeground="#05070D",
-                    relief="flat", width=(4 if tus in ("⌫", "Sil") else 2), pady=3, cursor="hand2"
-                ).pack(side="left", padx=1)
+                    sf,
+                    text=tus,
+                    command=_bas,
+                    font=("DejaVu Sans", 11, "bold"),
+                    fg=t["METIN"],
+                    bg=t["BG_GIRIS"],
+                    activebackground=t["VURGU"],
+                    activeforeground="#05070D",
+                    relief="flat",
+                    width=(5 if tus in ("⌫", "Sil") else 3),
+                    pady=5,
+                    cursor="hand2",
+                ).pack(side="left", padx=2)
 
         sifre_e.bind("<Return>", sifre_dogrula)
+        sifre_e.bind("<KP_Enter>", sifre_dogrula)
         sinif_e.bind("<Return>", sinif_kaydet)
+        sinif_e.bind("<KP_Enter>", sinif_kaydet)
 
-        win.update_idletasks()
-        w, h = win.winfo_reqwidth(), win.winfo_reqheight()
-        win.geometry(f"{w}x{h}+{(self.ekran_w - w)//2}+{(self.ekran_h - h)//2}")
-        win.lift()
         sifre_e.focus_force()
 
     def _sinif_ota_kontrol_baslat(self, zorla: bool = False):
@@ -2332,10 +2433,14 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
         elif panel_acik:
-            hedef_w = self.sinif_giris_pencere if sinif_acik else self.yonetici_pencere
             try:
-                hedef_w.lift()
-                hedef_w.attributes("-topmost", True)
+                if sinif_acik:
+                    self.root.lift()
+                    self.root.attributes("-topmost", True)
+                    self.sinif_giris_pencere.lift()
+                else:
+                    self.yonetici_pencere.lift()
+                    self.yonetici_pencere.attributes("-topmost", True)
             except tk.TclError:
                 pass
         elif self.uyari_pencere is not None:
