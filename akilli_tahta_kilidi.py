@@ -45,7 +45,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.2"
+SURUM = "18.3"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1262,10 +1262,7 @@ class AkilliTahtaKilidi:
             self.yonetici_pencere = None
             if self.kilitli:
                 self._en_uste_zorla()
-                try:
-                    self.root.grab_set()
-                except tk.TclError:
-                    pass
+                self._global_yakala()
 
         win.protocol("WM_DELETE_WINDOW", paneli_kapat)
 
@@ -1882,6 +1879,16 @@ class AkilliTahtaKilidi:
         except tk.TclError:
             pass
 
+    def _global_yakala(self):
+        """Tüm dokunmatik/fare/klavye olaylarını kilit penceresinde tutar (üstten kaydırma jestini keser)."""
+        try:
+            self.root.grab_set_global()
+        except tk.TclError:
+            try:
+                self.root.grab_set()
+            except tk.TclError:
+                pass
+
     def kilitle(self, aciklama: str = "Teneffüs Arası"):
         self.durum_rozet.config(text=f"{aciklama.upper()} — TAHTA KİLİTLİ")
         self._uyari_gizle()
@@ -1894,17 +1901,16 @@ class AkilliTahtaKilidi:
         self.sifre_var.set("")
         self.hata_etiket.config(text="")
 
-        self.root.deiconify()
+        self.ekran_w = self.root.winfo_screenwidth()
+        self.ekran_h = self.root.winfo_screenheight()
+        self.root.withdraw()
+        self.root.overrideredirect(True)
         self.root.geometry(f"{self.ekran_w}x{self.ekran_h}+0+0")
-        self.root.attributes("-fullscreen", True)
+        self.root.deiconify()
         self.root.attributes("-topmost", True)
         self.root.update_idletasks()
         self._en_uste_zorla()
-
-        try:
-            self.root.grab_set()
-        except tk.TclError:
-            pass
+        self._global_yakala()
 
         self.sifre_giris.focus_force()
 
@@ -2002,8 +2008,14 @@ class AkilliTahtaKilidi:
         panel_acik = self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()
         if self.kilitli and not panel_acik:
             try:
+                if self.root.state() != "normal" or not self.root.winfo_viewable():
+                    self.root.deiconify()
+                if self.root.winfo_x() != 0 or self.root.winfo_y() != 0 or self.root.winfo_width() < self.ekran_w:
+                    self.root.geometry(f"{self.ekran_w}x{self.ekran_h}+0+0")
                 self.root.lift()
                 self.root.attributes("-topmost", True)
+                if self.root.grab_current() is None:
+                    self._global_yakala()
                 if self.root.focus_get() is None:
                     self.sifre_giris.focus_force()
             except tk.TclError:
