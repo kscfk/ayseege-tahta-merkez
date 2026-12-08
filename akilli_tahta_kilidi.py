@@ -49,7 +49,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.8"
+SURUM = "18.9"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -484,13 +484,49 @@ def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     return metin
 
 
-def aktif_kayan_yazi_getir(ayar: dict, simdi_dt: datetime = None) -> str:
-    """Süreli veya süresiz alt kayan yazıyı çözer ('[YYYY-AA-GG SS:DD] Metin' destekli)."""
+def _kayan_yazi_sure_coz(ham: str):
+    """
+    '[5dk] Mesaj', '[30sn] Mesaj' veya '[1sa] Mesaj' biçimini çözer.
+    Dönüş: (sure_saniye_veya_None, temiz_metin)
+    """
+    m = re.match(r"^\[\s*(\d+)\s*(dk|dakika|sn|saniye|sa|saat)\s*\]\s*(.+)$", ham, re.IGNORECASE)
+    if not m:
+        return None, ham
+    miktar = int(m.group(1))
+    birim = m.group(2).lower()
+    metin = m.group(3).strip()
+    if birim.startswith("sn") or birim.startswith("saniye"):
+        return max(10, miktar), metin
+    if birim.startswith("sa"):
+        return max(60, miktar * 3600), metin
+    return max(10, miktar * 60), metin
+
+
+def aktif_kayan_yazi_coz(ayar: dict, simdi_dt: datetime = None):
+    """
+    Kayan yazı metnini ve varsa 'göründüğü andan itibaren' süresini (sn) döndürür.
+    Dönüş: (anahtar_str, temiz_metin, sure_sn_veya_None)
+    """
     ham = (ayar.get("kayan_yazi") or "").strip()
     if not ham:
-        return ""
+        return "", "", None
+    sure_sn, temiz = _kayan_yazi_sure_coz(ham)
+    if sure_sn is not None:
+        if not temiz:
+            return "", "", None
+        anahtar = hashlib.sha256(ham.encode("utf-8")).hexdigest()[:16]
+        return anahtar, temiz, sure_sn
     gecici = {"duyuru": ham, "duyuru_baslangic": "", "duyuru_bitis": ""}
-    return aktif_duyuru_getir(gecici, simdi_dt)
+    metin = aktif_duyuru_getir(gecici, simdi_dt)
+    if not metin:
+        return "", "", None
+    anahtar = hashlib.sha256(ham.encode("utf-8")).hexdigest()[:16]
+    return anahtar, metin, None
+
+
+def aktif_kayan_yazi_getir(ayar: dict, simdi_dt: datetime = None) -> str:
+    _, metin, _ = aktif_kayan_yazi_coz(ayar, simdi_dt)
+    return metin
 
 
 def kullanici_listesi_temizle(deger) -> list:
@@ -863,9 +899,12 @@ class AkilliTahtaKilidi:
 
         self.kayan_pencere = None
         self.kayan_tuval = None
+        self.kayan_golge_id = None
         self.kayan_metin_id = None
         self._aktif_kayan_metin = ""
-        self._kayan_x = 0
+        self._aktif_kayan_anahtar = ""
+        self._kayan_ilk_gorulme = {}
+        self._kayan_x = 0.0
 
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
@@ -1014,52 +1053,105 @@ class AkilliTahtaKilidi:
         except tk.TclError:
             pass
 
+    def _kayan_durum_dosyasi(self) -> str:
+        return os.path.join(tempfile.gettempdir(), "akilli_tahta_kayan_durum.json")
+
+    def _kayan_ilk_gorulme_yukle(self) -> dict:
+        if self._kayan_ilk_gorulme:
+            return self._kayan_ilk_gorulme
+        yol = self._kayan_durum_dosyasi()
+        if os.path.exists(yol):
+            try:
+                veri = json.load(open(yol, "r", encoding="utf-8"))
+                if isinstance(veri, dict):
+                    self._kayan_ilk_gorulme = veri
+            except Exception:
+                pass
+        return self._kayan_ilk_gorulme
+
+    def _kayan_ilk_gorulme_kaydet(self):
+        try:
+            with open(self._kayan_durum_dosyasi(), "w", encoding="utf-8") as f:
+                json.dump(self._kayan_ilk_gorulme, f)
+        except OSError:
+            pass
+
     def _kayan_yazi_penceresi_olustur(self):
-        t = self.tema
-        h = 46
+        h = 68
         y = max(0, self.ekran_h - h)
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
         pencere.attributes("-topmost", True)
+        try:
+            # Yarı şeffaf şerit (Pardus kompozitör destekliyorsa %78 opaklık)
+            pencere.attributes("-alpha", 0.78)
+        except tk.TclError:
+            pass
         pencere.protocol("WM_DELETE_WINDOW", self.engelle)
-        pencere.configure(bg=t["BG_KART"])
+        pencere.configure(bg="#0B1120")
         pencere.geometry(f"{self.ekran_w}x{h}+0+{y}")
 
         tuval = tk.Canvas(
             pencere,
             width=self.ekran_w,
             height=h,
-            bg="#0C1220",
-            highlightbackground=t["ALTIN"],
-            highlightthickness=2,
+            bg="#0B1120",
+            highlightthickness=0,
             bd=0,
         )
         tuval.pack(fill="both", expand=True)
-        metin_id = tuval.create_text(
-            self.ekran_w + 40,
-            h // 2,
+        # Üstte ince parlak vurgu çizgisi
+        tuval.create_rectangle(0, 0, self.ekran_w, 3, fill="#F59E0B", outline="")
+        # Belirginlik için koyu gölge + parlak yüksek kontrastlı ana yazı
+        golge_id = tuval.create_text(
+            self.ekran_w + 42,
+            (h // 2) + 3,
             text="",
             anchor="w",
-            font=("DejaVu Sans", 18, "bold"),
-            fill="#FBBF24",
+            font=("DejaVu Sans", 28, "bold"),
+            fill="#000000",
+        )
+        metin_id = tuval.create_text(
+            self.ekran_w + 40,
+            (h // 2) + 1,
+            text="",
+            anchor="w",
+            font=("DejaVu Sans", 28, "bold"),
+            fill="#FFF7CC",
         )
         pencere.withdraw()
         self.kayan_pencere = pencere
         self.kayan_tuval = tuval
+        self.kayan_golge_id = golge_id
         self.kayan_metin_id = metin_id
-        self._kayan_x = self.ekran_w + 40
+        self._kayan_x = float(self.ekran_w + 40)
 
     def _kayan_yazi_durumu_guncelle(self, simdi_dt: datetime = None):
         if self.kayan_pencere is None:
             return
-        metin = aktif_kayan_yazi_getir(self.ayarlar, simdi_dt)
+        anahtar, metin, sure_sn = aktif_kayan_yazi_coz(self.ayarlar, simdi_dt)
+        if metin and sure_sn is not None:
+            simdi_ts = _time.time()
+            kayitlar = self._kayan_ilk_gorulme_yukle()
+            ilk_ts = kayitlar.get(anahtar)
+            if ilk_ts is None:
+                kayitlar[anahtar] = simdi_ts
+                self._kayan_ilk_gorulme_kaydet()
+                ilk_ts = simdi_ts
+            if (simdi_ts - float(ilk_ts)) >= sure_sn:
+                metin = ""
+
         try:
             if metin:
-                if metin != self._aktif_kayan_metin:
+                if anahtar != self._aktif_kayan_anahtar or metin != self._aktif_kayan_metin:
+                    self._aktif_kayan_anahtar = anahtar
                     self._aktif_kayan_metin = metin
-                    self.kayan_tuval.itemconfig(self.kayan_metin_id, text=f"📢  {metin}  ")
-                    self._kayan_x = self.ekran_w + 30
-                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 23)
+                    yazi = f"📢   {metin}   "
+                    self.kayan_tuval.itemconfig(self.kayan_golge_id, text=yazi)
+                    self.kayan_tuval.itemconfig(self.kayan_metin_id, text=yazi)
+                    self._kayan_x = float(self.ekran_w + 30)
+                    self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
+                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
                 if not self.kayan_pencere.winfo_viewable():
                     self.kayan_pencere.deiconify()
                 self.kayan_pencere.attributes("-topmost", True)
@@ -1075,14 +1167,16 @@ class AkilliTahtaKilidi:
         if self.kayan_pencere is not None and self._aktif_kayan_metin:
             try:
                 if self.kayan_pencere.winfo_viewable():
-                    self._kayan_x -= 3
+                    # Orta hızda akıcı kayma (~100 px/sn, 50 FPS)
+                    self._kayan_x -= 2.0
                     bbox = self.kayan_tuval.bbox(self.kayan_metin_id)
-                    if bbox and bbox[2] < -20:
-                        self._kayan_x = self.ekran_w + 30
-                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 23)
+                    if bbox and bbox[2] < -30:
+                        self._kayan_x = float(self.ekran_w + 30)
+                    self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
+                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
             except tk.TclError:
                 pass
-        self.root.after(30, self._kayan_yazi_animasyon)
+        self.root.after(20, self._kayan_yazi_animasyon)
 
     def _arayuzu_olustur(self):
         t = self.tema
