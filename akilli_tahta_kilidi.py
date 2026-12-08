@@ -49,7 +49,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.7"
+SURUM = "18.8"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -159,6 +159,7 @@ VARSAYILAN_AYARLAR = {
     "tema": "Obsidyen Koyu",
     "sinif_adi": "",
     "duyuru": "",
+    "kayan_yazi": "",
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
@@ -395,7 +396,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     if not isinstance(kurallar, list):
         return sonuc
     izinli_alanlar = (
-        "duyuru", "duyuru_baslangic", "duyuru_bitis", "uyari_saniye",
+        "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "uyari_saniye",
         "ders_araliklari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -483,6 +484,15 @@ def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     return metin
 
 
+def aktif_kayan_yazi_getir(ayar: dict, simdi_dt: datetime = None) -> str:
+    """Süreli veya süresiz alt kayan yazıyı çözer ('[YYYY-AA-GG SS:DD] Metin' destekli)."""
+    ham = (ayar.get("kayan_yazi") or "").strip()
+    if not ham:
+        return ""
+    gecici = {"duyuru": ham, "duyuru_baslangic": "", "duyuru_bitis": ""}
+    return aktif_duyuru_getir(gecici, simdi_dt)
+
+
 def kullanici_listesi_temizle(deger) -> list:
     if isinstance(deger, str):
         parcalar = [p.strip().lower() for p in deger.split(",") if p.strip()]
@@ -509,6 +519,7 @@ def ayarlari_yukle() -> dict:
         "tema": VARSAYILAN_AYARLAR["tema"],
         "sinif_adi": VARSAYILAN_AYARLAR["sinif_adi"],
         "duyuru": VARSAYILAN_AYARLAR["duyuru"],
+        "kayan_yazi": VARSAYILAN_AYARLAR["kayan_yazi"],
         "duyuru_baslangic": VARSAYILAN_AYARLAR["duyuru_baslangic"],
         "duyuru_bitis": VARSAYILAN_AYARLAR["duyuru_bitis"],
         "guncelleme_url": VARSAYILAN_AYARLAR["guncelleme_url"],
@@ -850,6 +861,12 @@ class AkilliTahtaKilidi:
         self.uyari_baslik_lbl = None
         self.uyari_sayac_lbl = None
 
+        self.kayan_pencere = None
+        self.kayan_tuval = None
+        self.kayan_metin_id = None
+        self._aktif_kayan_metin = ""
+        self._kayan_x = 0
+
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
 
@@ -859,6 +876,7 @@ class AkilliTahtaKilidi:
 
         self._arayuzu_olustur()
         self._kilit_uyari_penceresi_olustur()
+        self._kayan_yazi_penceresi_olustur()
 
         # Başlangıç durumu: Eğitim saati dışındaysa yetkili kullanıcı (Etap Yetkili) serbesttir, diğerleri anında kilitlenir!
         simdi = datetime.now()
@@ -875,6 +893,7 @@ class AkilliTahtaKilidi:
         self.zaman_kontrol()
         self.odak_koru()
         self.bayrak_animasyon()
+        self._kayan_yazi_animasyon()
 
     def _bakim_serbest_mi(self, simdi_dt: datetime) -> bool:
         # Etap Yetkili dahil tüm oturumlarda program çalışır; mesai dışı açılış yalnızca 'etap+pardus!' doğrulamasıyla açılır.
@@ -994,6 +1013,76 @@ class AkilliTahtaKilidi:
                 self.uyari_pencere.withdraw()
         except tk.TclError:
             pass
+
+    def _kayan_yazi_penceresi_olustur(self):
+        t = self.tema
+        h = 46
+        y = max(0, self.ekran_h - h)
+        pencere = tk.Toplevel(self.root)
+        pencere.overrideredirect(True)
+        pencere.attributes("-topmost", True)
+        pencere.protocol("WM_DELETE_WINDOW", self.engelle)
+        pencere.configure(bg=t["BG_KART"])
+        pencere.geometry(f"{self.ekran_w}x{h}+0+{y}")
+
+        tuval = tk.Canvas(
+            pencere,
+            width=self.ekran_w,
+            height=h,
+            bg="#0C1220",
+            highlightbackground=t["ALTIN"],
+            highlightthickness=2,
+            bd=0,
+        )
+        tuval.pack(fill="both", expand=True)
+        metin_id = tuval.create_text(
+            self.ekran_w + 40,
+            h // 2,
+            text="",
+            anchor="w",
+            font=("DejaVu Sans", 18, "bold"),
+            fill="#FBBF24",
+        )
+        pencere.withdraw()
+        self.kayan_pencere = pencere
+        self.kayan_tuval = tuval
+        self.kayan_metin_id = metin_id
+        self._kayan_x = self.ekran_w + 40
+
+    def _kayan_yazi_durumu_guncelle(self, simdi_dt: datetime = None):
+        if self.kayan_pencere is None:
+            return
+        metin = aktif_kayan_yazi_getir(self.ayarlar, simdi_dt)
+        try:
+            if metin:
+                if metin != self._aktif_kayan_metin:
+                    self._aktif_kayan_metin = metin
+                    self.kayan_tuval.itemconfig(self.kayan_metin_id, text=f"📢  {metin}  ")
+                    self._kayan_x = self.ekran_w + 30
+                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 23)
+                if not self.kayan_pencere.winfo_viewable():
+                    self.kayan_pencere.deiconify()
+                self.kayan_pencere.attributes("-topmost", True)
+                self.kayan_pencere.lift()
+            else:
+                self._aktif_kayan_metin = ""
+                if self.kayan_pencere.winfo_viewable():
+                    self.kayan_pencere.withdraw()
+        except tk.TclError:
+            pass
+
+    def _kayan_yazi_animasyon(self):
+        if self.kayan_pencere is not None and self._aktif_kayan_metin:
+            try:
+                if self.kayan_pencere.winfo_viewable():
+                    self._kayan_x -= 3
+                    bbox = self.kayan_tuval.bbox(self.kayan_metin_id)
+                    if bbox and bbox[2] < -20:
+                        self._kayan_x = self.ekran_w + 30
+                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 23)
+            except tk.TclError:
+                pass
+        self.root.after(30, self._kayan_yazi_animasyon)
 
     def _arayuzu_olustur(self):
         t = self.tema
@@ -2145,7 +2234,7 @@ class AkilliTahtaKilidi:
         if not (self._temel_ayarlar.get("sinif_adi") or "").strip():
             return
         simdi_ts = _time.time()
-        if not zorla and (simdi_ts - self._son_sinif_ota_ts < 300.0):
+        if not zorla and (simdi_ts - self._son_sinif_ota_ts < 60.0):
             return
         base_url = (self._temel_ayarlar.get("guncelleme_url") or "").strip().rstrip("/")
         if not base_url.startswith("http"):
@@ -2178,6 +2267,7 @@ class AkilliTahtaKilidi:
         if self.ayarlar.get("tema") != eski_tema:
             self.temayi_uygula(self.ayarlar["tema"])
         self._duyuru_gorunumunu_guncelle(datetime.now())
+        self._kayan_yazi_durumu_guncelle(datetime.now())
 
     def _ayar_mtime_al(self) -> float:
         try:
@@ -2592,6 +2682,7 @@ class AkilliTahtaKilidi:
         self._duyuru_gorunumunu_guncelle(simdi)
         self._sinif_buton_durumu_guncelle(simdi)
         self._sinif_ota_kontrol_baslat()
+        self._kayan_yazi_durumu_guncelle(simdi)
 
         # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
         kapatma_kalan_sn = None
