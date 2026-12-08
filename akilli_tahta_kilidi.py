@@ -13,6 +13,8 @@ import os
 import re
 import ssl
 import threading
+import socket
+import urllib.parse
 import urllib.request
 import shutil
 import signal
@@ -49,7 +51,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.9"
+SURUM = "19.0"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -163,6 +165,7 @@ VARSAYILAN_AYARLAR = {
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
+    "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
     "ders_araliklari": VARSAYILAN_DERSLER,
 }
 
@@ -414,6 +417,178 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     return sonuc
 
 
+
+def _form_durum_yolu() -> str:
+    if os.name == "nt":
+        return r"C:\ProgramData\AkilliTahtaKilidi\form_gonderildi.json"
+    return "/var/tmp/akilli_tahta_form_gonderildi.json"
+
+
+def _yerel_ip_bul() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1.5)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "bilinmiyor"
+
+
+def _google_form_urls_coz(raw_url: str) -> tuple[str, str, str]:
+    """viewform ve formResponse URL'lerini ve form anahtarını döndürür."""
+    u = (raw_url or "").strip()
+    if not u:
+        return "", "", ""
+    parca = urllib.parse.urlsplit(u)
+    yol = parca.path
+    if yol.endswith("/formResponse"):
+        view_yol = yol[:-len("/formResponse")] + "/viewform"
+        resp_yol = yol
+    elif yol.endswith("/viewform"):
+        view_yol = yol
+        resp_yol = yol[:-len("/viewform")] + "/formResponse"
+    else:
+        view_yol = yol.rstrip("/") + "/viewform"
+        resp_yol = yol.rstrip("/") + "/formResponse"
+    view_url = urllib.parse.urlunsplit((parca.scheme or "https", parca.netloc, view_yol, "", ""))
+    resp_url = urllib.parse.urlunsplit((parca.scheme or "https", parca.netloc, resp_yol, "", ""))
+    form_id = hashlib.sha256(resp_url.encode("utf-8")).hexdigest()[:16]
+    return view_url, resp_url, form_id
+
+
+def _google_form_alanlari_ayikla(html_icerik: str) -> list:
+    """
+    Google Form HTML sayfasındaki FB_PUBLIC_LOAD_DATA_ içinden
+    (entry_id, soru_basligi, secenekler_listesi) kayıtlarını ayıklar.
+    """
+    sonuc = []
+    m = re.search(r"FB_PUBLIC_LOAD_DATA_\s*=\s*(\[.*?\]);\s*</script>", html_icerik, re.DOTALL)
+    if m:
+        try:
+            veri = json.loads(m.group(1))
+            sorular = veri[1][1]
+            if isinstance(sorular, list):
+                for s in sorular:
+                    if not (isinstance(s, list) and len(s) >= 5 and isinstance(s[4], list) and s[4]):
+                        continue
+                    baslik = str(s[1] or "").strip()
+                    ilk_girdi = s[4][0]
+                    if isinstance(ilk_girdi, list) and ilk_girdi and isinstance(ilk_girdi[0], int):
+                        entry_id = str(ilk_girdi[0])
+                        secenekler = []
+                        if len(ilk_girdi) >= 2 and isinstance(ilk_girdi[1], list):
+                            for opt in ilk_girdi[1]:
+                                if isinstance(opt, list) and opt and isinstance(opt[0], str) and opt[0]:
+                                    secenekler.append(opt[0])
+                        sonuc.append((entry_id, baslik, secenekler))
+        except Exception:
+            sonuc = []
+
+    if not sonuc:
+        for eid in dict.fromkeys(re.findall(r'name="entry\.(\d+)"', html_icerik)):
+            sonuc.append((eid, "", []))
+    return sonuc
+
+
+def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False) -> tuple[bool, str]:
+    """Tahtanın sınıf adını Google Form'a bir kez otomatik olarak gönderir."""
+    temiz_sinif = (sinif_adi or "").strip()
+    if not temiz_sinif:
+        return False, "Sınıf adı boş olduğu için gönderilmedi."
+    view_url, resp_url, form_id = _google_form_urls_coz(form_url)
+    if not resp_url.startswith("http"):
+        return False, "Geçerli bir Google Form adresi tanımlı değil."
+
+    durum_yol = _form_durum_yolu()
+    kayitlar = {}
+    if os.path.exists(durum_yol):
+        try:
+            kayitlar = json.load(open(durum_yol, "r", encoding="utf-8"))
+            if not isinstance(kayitlar, dict):
+                kayitlar = {}
+        except Exception:
+            kayitlar = {}
+
+    kayit_anahtari = f"{form_id}:{temiz_sinif}"
+    if not zorla and kayit_anahtari in kayitlar:
+        return True, "Bu sınıf adı daha önce forma gönderilmiş."
+
+    try:
+        ctx = ssl.create_default_context()
+        req_get = urllib.request.Request(
+            view_url,
+            headers={"User-Agent": f"AyseEgeTahtaForm/{SURUM}"},
+        )
+        with urllib.request.urlopen(req_get, timeout=8, context=ctx) as resp:
+            html_metin = resp.read().decode("utf-8", errors="replace")
+
+        alanlar = _google_form_alanlari_ayikla(html_metin)
+        if not alanlar:
+            return False, "Form soru alanları okunamadı (form herkese açık mı?)."
+
+        ip_str = _yerel_ip_bul()
+        host_str = socket.gethostname()
+        zaman_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        post_veri = {}
+
+        for idx, (eid, baslik, secenekler) in enumerate(alanlar):
+            b_low = baslik.lower()
+            if "ip" in b_low:
+                deger = ip_str
+            elif any(k in b_low for k in ("cihaz", "host", "bilgisayar")):
+                deger = host_str
+            elif any(k in b_low for k in ("sürüm", "surum", "versiyon")):
+                deger = SURUM
+            elif any(k in b_low for k in ("tarih", "saat", "zaman")):
+                deger = zaman_str
+            else:
+                deger = temiz_sinif
+                if secenekler:
+                    norm_hedef = sinif_adi_normalize(temiz_sinif)
+                    for opt in secenekler:
+                        if sinif_adi_normalize(opt) == norm_hedef:
+                            deger = opt
+                            break
+            post_veri[f"entry.{eid}"] = deger
+
+        encoded = urllib.parse.urlencode(post_veri).encode("utf-8")
+        req_post = urllib.request.Request(
+            resp_url,
+            data=encoded,
+            headers={
+                "User-Agent": f"AyseEgeTahtaForm/{SURUM}",
+                "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+                "Referer": view_url,
+            },
+        )
+        with urllib.request.urlopen(req_post, timeout=8, context=ctx) as resp_p:
+            durum_kodu = getattr(resp_p, "status", 200)
+            if durum_kodu not in (200, 302):
+                return False, f"Form sunucusu hata döndürdü: HTTP {durum_kodu}"
+
+        kayitlar[kayit_anahtari] = {
+            "sinif_adi": temiz_sinif,
+            "ip": ip_str,
+            "tarih": zaman_str,
+        }
+        try:
+            os.makedirs(os.path.dirname(durum_yol), exist_ok=True)
+            with open(durum_yol, "w", encoding="utf-8") as f:
+                json.dump(kayitlar, f, ensure_ascii=False, indent=2)
+            if os.name != "nt":
+                try:
+                    os.chmod(durum_yol, 0o644)
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        return True, f"'{temiz_sinif}' sınıf adı Google Form'a gönderildi."
+    except Exception as exc:
+        return False, f"Form gönderim hatası: {exc}"
+
+
 def mevcut_kullanici_adi() -> str:
     try:
         return getpass.getuser().strip().lower()
@@ -559,6 +734,7 @@ def ayarlari_yukle() -> dict:
         "duyuru_baslangic": VARSAYILAN_AYARLAR["duyuru_baslangic"],
         "duyuru_bitis": VARSAYILAN_AYARLAR["duyuru_bitis"],
         "guncelleme_url": VARSAYILAN_AYARLAR["guncelleme_url"],
+        "form_url": VARSAYILAN_AYARLAR["form_url"],
         "ders_araliklari": [list(d) for d in VARSAYILAN_DERSLER],
     }
     yol = ayar_dosya_yolu()
@@ -603,6 +779,8 @@ def ayarlari_yukle() -> dict:
                     ayar["duyuru_bitis"] = veri["duyuru_bitis"].strip()
                 if isinstance(veri.get("guncelleme_url"), str):
                     ayar["guncelleme_url"] = veri["guncelleme_url"].strip().rstrip("/")
+                if isinstance(veri.get("form_url"), str):
+                    ayar["form_url"] = veri["form_url"].strip()
                 if isinstance(veri.get("ders_araliklari"), list) and len(veri["ders_araliklari"]) > 0:
                     gecerli = []
                     for satir in veri["ders_araliklari"]:
@@ -877,6 +1055,8 @@ class AkilliTahtaKilidi:
         self._sinif_uzak_veri = {}
         self._son_sinif_ota_ts = 0.0
         self._sinif_ota_calisiyor = False
+        self._son_form_kontrol_ts = 0.0
+        self._form_gonderim_calisiyor = False
         self.sinif_giris_pencere = None
         self.klavye_acik = False
         self.yonetici_pencere = None
@@ -1936,6 +2116,7 @@ class AkilliTahtaKilidi:
                 "duyuru_baslangic": duyuru_bas_var.get().strip(),
                 "duyuru_bitis": duyuru_bit_var.get().strip(),
                 "guncelleme_url": guncelleme_url_var.get().strip().rstrip("/"),
+                "form_url": self._temel_ayarlar.get("form_url", VARSAYILAN_AYARLAR["form_url"]),
                 "ders_araliklari": yeni_dersler,
             }
 
@@ -1949,6 +2130,7 @@ class AkilliTahtaKilidi:
                 self.temayi_uygula(self.ayarlar["tema"])
                 self._duyuru_gorunumunu_guncelle()
                 self._sinif_buton_durumu_guncelle(datetime.now())
+                self._form_bildirim_kontrol_baslat(zorla=True)
                 yeni_sifre_var.set("")
                 yeni_sifre2_var.set("")
                 durum_lbl.config(text=msj, fg=self.tema["YESIL"])
@@ -2156,6 +2338,7 @@ class AkilliTahtaKilidi:
             self.ayarlar = sinif_kurallari_uygula(self._temel_ayarlar, self._sinif_uzak_veri)
             self._sinif_buton_durumu_guncelle(datetime.now())
             self._sinif_ota_kontrol_baslat(zorla=True)
+            self._form_bildirim_kontrol_baslat(zorla=True)
             kapat()
 
         def sinif_duzeltmeye_don():
@@ -2362,6 +2545,27 @@ class AkilliTahtaKilidi:
             self.temayi_uygula(self.ayarlar["tema"])
         self._duyuru_gorunumunu_guncelle(datetime.now())
         self._kayan_yazi_durumu_guncelle(datetime.now())
+
+    def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
+        if self._form_gonderim_calisiyor:
+            return
+        sinif_ad = (self._temel_ayarlar.get("sinif_adi") or "").strip()
+        form_u = (self._temel_ayarlar.get("form_url") or "").strip()
+        if not sinif_ad or not form_u.startswith("http"):
+            return
+        simdi_ts = _time.time()
+        if not zorla and (simdi_ts - self._son_form_kontrol_ts < 120.0):
+            return
+        self._son_form_kontrol_ts = simdi_ts
+        self._form_gonderim_calisiyor = True
+
+        def _is():
+            try:
+                google_form_sinif_gonder(form_u, sinif_ad, zorla=zorla)
+            finally:
+                self._form_gonderim_calisiyor = False
+
+        threading.Thread(target=_is, daemon=True).start()
 
     def _ayar_mtime_al(self) -> float:
         try:
@@ -2776,6 +2980,7 @@ class AkilliTahtaKilidi:
         self._duyuru_gorunumunu_guncelle(simdi)
         self._sinif_buton_durumu_guncelle(simdi)
         self._sinif_ota_kontrol_baslat()
+        self._form_bildirim_kontrol_baslat()
         self._kayan_yazi_durumu_guncelle(simdi)
 
         # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
