@@ -1,5 +1,6 @@
 {
-  "duyuru": "[2026-12-04 14:25] İyi Hafta Sonları",
+  "duyuru": "",
+  "uyari_saniye": 30,
   "cikis_kapatma_saati": "17:30",
   "sabah_acilis_izni": "08:25",
   "hafta_sonu_kilitli": false,
