@@ -49,7 +49,7 @@ except ImportError:
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
 
-SURUM = "18.5"
+SURUM = "18.6"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1882,7 +1882,7 @@ class AkilliTahtaKilidi:
         sinif_alani = tk.Frame(kart, bg=t["BG_KART"])
         tk.Label(
             sinif_alani,
-            text="Sınıf / Atölye Adı (Örn: 10A, 11B, BTA2):",
+            text="Sınıf / Atölye Adı (Örn: 10A, 11-B, Bta2):",
             font=("DejaVu Sans", 12, "bold"),
             fg=t["YESIL"],
             bg=t["BG_KART"],
@@ -1902,11 +1902,31 @@ class AkilliTahtaKilidi:
         )
         sinif_e.pack(ipady=8, pady=(4, 12))
 
+        # AŞAMA 3: ONAY ALANI (kayıt öncesi son kontrol)
+        onay_alani = tk.Frame(kart, bg=t["BG_KART"])
+        onay_mesaj_lbl = tk.Label(
+            onay_alani,
+            text="",
+            font=("DejaVu Sans", 15, "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+            justify="center",
+        )
+        onay_mesaj_lbl.pack(pady=(6, 16))
+        onay_btn_f = tk.Frame(onay_alani, bg=t["BG_KART"])
+        onay_btn_f.pack()
+
         durum_l = tk.Label(kart, text="", font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_KART"])
         durum_l.pack(pady=(0, 10))
 
         aktif_alan = {"entry": sifre_e, "var": sifre_v}
         dogrulandi = {"ok": False}
+        buyuk_harf = {"val": False}
+        bekleyen_sinif = {"val": ""}
+
+        def _tr_buyuk(ch: str) -> str:
+            ozel = {"i": "İ", "ı": "I", "ğ": "Ğ", "ü": "Ü", "ş": "Ş", "ö": "Ö", "ç": "Ç"}
+            return ozel.get(ch, ch.upper())
 
         def _sifre_normalize(metin: str) -> str:
             return metin.strip().replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
@@ -1917,7 +1937,7 @@ class AkilliTahtaKilidi:
                 dogrulandi["ok"] = True
                 sifre_alani.pack_forget()
                 dogrula_btn.pack_forget()
-                aciklama_lbl.config(text="Sınıf adını yazıp Onayla butonuna basın.")
+                aciklama_lbl.config(text="Sınıf adını yazıp Onayla butonuna basın (Büyük/küçük harf için ⇧ kullanabilirsiniz).")
                 sinif_alani.pack(fill="x", before=durum_l)
                 kaydet_btn.pack(side="left", padx=(0, 10), before=iptal_btn)
                 durum_l.config(text="", fg=t["YESIL"])
@@ -1929,13 +1949,26 @@ class AkilliTahtaKilidi:
                 durum_l.config(text="Hatalı şifre! Lütfen tekrar deneyin.", fg="#FCA5A5")
                 sifre_e.focus_force()
 
-        def sinif_kaydet(_event=None):
+        def sinif_onay_sor(_event=None):
             if not dogrulandi["ok"]:
                 return
-            girilen_sinif = sinif_v.get().strip().upper()
+            girilen_sinif = sinif_v.get().strip()
             if len(girilen_sinif) < 2:
                 durum_l.config(text="Lütfen geçerli bir sınıf adı girin (örn: 10A, BTA2).", fg="#FCA5A5")
                 sinif_e.focus_force()
+                return
+            bekleyen_sinif["val"] = girilen_sinif
+            durum_l.config(text="")
+            sinif_alani.pack_forget()
+            btn_f.pack_forget()
+            klv_f.pack_forget()
+            aciklama_lbl.config(text="Kaydetmeden önce sınıf adını son kez kontrol edin.")
+            onay_mesaj_lbl.config(text=f"Sınıf adı  “{girilen_sinif}”  olacak.\nOnay veriyor musunuz?")
+            onay_alani.pack(fill="x", before=durum_l)
+
+        def sinif_kesin_kaydet():
+            girilen_sinif = bekleyen_sinif["val"]
+            if not girilen_sinif:
                 return
             yerel_sinif_adi_kaydet(girilen_sinif)
             self._temel_ayarlar["sinif_adi"] = girilen_sinif
@@ -1943,6 +1976,40 @@ class AkilliTahtaKilidi:
             self._sinif_buton_durumu_guncelle(datetime.now())
             self._sinif_ota_kontrol_baslat(zorla=True)
             kapat()
+
+        def sinif_duzeltmeye_don():
+            onay_alani.pack_forget()
+            aciklama_lbl.config(text="Sınıf adını düzeltip tekrar Onayla butonuna basın.")
+            sinif_alani.pack(fill="x", before=durum_l)
+            btn_f.pack(pady=(0, 12))
+            klv_f.pack(pady=(4, 0))
+            sinif_e.focus_force()
+
+        tk.Button(
+            onay_btn_f,
+            text="Evet, Kaydet",
+            command=sinif_kesin_kaydet,
+            font=("DejaVu Sans", 13, "bold"),
+            fg="#05070D",
+            bg=t["YESIL"],
+            relief="flat",
+            padx=24,
+            pady=10,
+            cursor="hand2",
+        ).pack(side="left", padx=10)
+
+        tk.Button(
+            onay_btn_f,
+            text="Hayır, Düzelt",
+            command=sinif_duzeltmeye_don,
+            font=("DejaVu Sans", 13, "bold"),
+            fg="#05070D",
+            bg=t["ALTIN"],
+            relief="flat",
+            padx=24,
+            pady=10,
+            cursor="hand2",
+        ).pack(side="left", padx=10)
 
         btn_f = tk.Frame(kart, bg=t["BG_KART"])
         btn_f.pack(pady=(0, 12))
@@ -1964,7 +2031,7 @@ class AkilliTahtaKilidi:
         kaydet_btn = tk.Button(
             btn_f,
             text="Onayla ve Kaydet",
-            command=sinif_kaydet,
+            command=sinif_onay_sor,
             font=("DejaVu Sans", 12, "bold"),
             fg="#05070D",
             bg=t["YESIL"],
@@ -1988,18 +2055,50 @@ class AkilliTahtaKilidi:
         )
         iptal_btn.pack(side="left")
 
-        # Dokunmatik ekran klavyesi
+        # Dokunmatik ekran klavyesi (Büyük/Küçük harf destekli)
         klv_f = tk.Frame(kart, bg=t["BG_KART"])
         klv_f.pack(pady=(4, 0))
+        harf_butonlari = []
+        shift_btn_ref = {"btn": None}
+
+        def _shift_degistir():
+            buyuk_harf["val"] = not buyuk_harf["val"]
+            for btn_w, temel_ch in harf_butonlari:
+                btn_w.config(text=(_tr_buyuk(temel_ch) if buyuk_harf["val"] else temel_ch))
+            if shift_btn_ref["btn"] is not None:
+                shift_btn_ref["btn"].config(
+                    bg=(t["VURGU"] if buyuk_harf["val"] else t["BG_GIRIS"]),
+                    fg=("#05070D" if buyuk_harf["val"] else t["METIN"]),
+                )
+
         for satir in (
-            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-"],
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "Boşluk"],
             ["q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü"],
             ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i"],
-            ["z", "x", "c", "v", "b", "n", "m", "ö", "ç", "⌫", "Sil"],
+            ["⇧", "z", "x", "c", "v", "b", "n", "m", "ö", "ç", "⌫", "Sil"],
         ):
             sf = tk.Frame(klv_f, bg=t["BG_KART"])
             sf.pack(pady=2)
             for tus in satir:
+                if tus == "⇧":
+                    sb = tk.Button(
+                        sf,
+                        text="⇧",
+                        command=_shift_degistir,
+                        font=("DejaVu Sans", 11, "bold"),
+                        fg=t["METIN"],
+                        bg=t["BG_GIRIS"],
+                        activebackground=t["VURGU"],
+                        activeforeground="#05070D",
+                        relief="flat",
+                        width=4,
+                        pady=5,
+                        cursor="hand2",
+                    )
+                    sb.pack(side="left", padx=2)
+                    shift_btn_ref["btn"] = sb
+                    continue
+
                 def _bas(ch=tus):
                     v = aktif_alan["var"]
                     e = aktif_alan["entry"]
@@ -2007,12 +2106,17 @@ class AkilliTahtaKilidi:
                         v.set(v.get()[:-1])
                     elif ch == "Sil":
                         v.set("")
+                    elif ch == "Boşluk":
+                        v.set(v.get() + " ")
+                        e.icursor(tk.END)
                     else:
-                        v.set(v.get() + ch)
+                        yazilacak = _tr_buyuk(ch) if (buyuk_harf["val"] and ch.isalpha()) else ch
+                        v.set(v.get() + yazilacak)
                         e.icursor(tk.END)
                     e.focus_force()
 
-                tk.Button(
+                genislik = 6 if tus == "Boşluk" else (5 if tus in ("⌫", "Sil") else 3)
+                b = tk.Button(
                     sf,
                     text=tus,
                     command=_bas,
@@ -2022,15 +2126,18 @@ class AkilliTahtaKilidi:
                     activebackground=t["VURGU"],
                     activeforeground="#05070D",
                     relief="flat",
-                    width=(5 if tus in ("⌫", "Sil") else 3),
+                    width=genislik,
                     pady=5,
                     cursor="hand2",
-                ).pack(side="left", padx=2)
+                )
+                b.pack(side="left", padx=2)
+                if tus.isalpha() and len(tus) == 1:
+                    harf_butonlari.append((b, tus))
 
         sifre_e.bind("<Return>", sifre_dogrula)
         sifre_e.bind("<KP_Enter>", sifre_dogrula)
-        sinif_e.bind("<Return>", sinif_kaydet)
-        sinif_e.bind("<KP_Enter>", sinif_kaydet)
+        sinif_e.bind("<Return>", sinif_onay_sor)
+        sinif_e.bind("<KP_Enter>", sinif_onay_sor)
 
         sifre_e.focus_force()
 
