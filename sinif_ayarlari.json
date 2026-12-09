@@ -1,4 +1,17 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "kayan_yazi": "[10dk] Meslek DErsleri Sınavları Aralık Ayının Son Haftasında!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-09 11:03",
+      "yayin_bitis": "2026-12-09 11:04",
+      "yayin_bitis_modu": "tarih_saat"
+    }
+  ],
+  "imza_sha256": "26a976cec3172c8156f9f8e518b25c1d9467a56c8cd6dbc645b08399ff66ced2"
 }
