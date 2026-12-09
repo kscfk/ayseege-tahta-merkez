@@ -1,4 +1,18 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "medya_url": "",
+      "medya_tipi": "görsel",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-09 13:57",
+      "medya_bitis": "2026-12-09 13:59",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "https://www.yesilay.org.tr/bagimlilik/bagimlilik-nedir/",
+      "youtube_url": ""
+    }
+  ],
+  "imza_sha256": "86f36b23802494b6ca07cf243c01f715678d15219764600665d38308481d409f"
 }
