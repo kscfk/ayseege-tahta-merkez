@@ -4,14 +4,14 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[10dk] Meslek DErsleri Sınavları Aralık Ayının Son Haftasında!",
+      "kayan_yazi": "[10dk] MEBİ ile Üniversite Hazırlık Çalışmalarını Yapmayı Unutmayınız..!",
       "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
+      "kayan_yazi_ofset_px": -50,
       "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-09 11:03",
-      "yayin_bitis": "2026-12-09 11:04",
+      "yayin_baslangic": "2026-12-09 11:17",
+      "yayin_bitis": "2026-12-09 11:18",
       "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "26a976cec3172c8156f9f8e518b25c1d9467a56c8cd6dbc645b08399ff66ced2"
+  "imza_sha256": "f3ea2b301d55bd2d8e03a69ae0c382bf0abe7926b4ddde89eeac7e94636af532"
 }
