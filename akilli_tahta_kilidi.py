@@ -3,7 +3,7 @@
 """
 Proje / Uygulama : Akıllı Tahta Teneffüs Kilidi (Pardus ETAP & Windows)
 Okul             : Beyoğlu / Ayşe Ege Mesleki ve Teknik Anadolu Lisesi - Bilişim Teknolojileri Alanı
-Telif Hakkı      : © 2026 Sonay Naz Şahin & Fidan Oğuz
+Telif Hakkı      : © 2026 Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)
 """
 import getpass
 import hashlib
@@ -44,10 +44,10 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.5"
+SURUM = "19.6"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
-TELIF_METNI = "Teknolog Yazılım (Bilişim Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
+TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
 # Varsayılan yönetici şifresi tuzlu SHA-256 özeti (bil5434aege)
 SIFRE_TUZ = "AEGE_MTAL_BT_2026_SALT:"
 VARSAYILAN_SIFRE_HASH = "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89"
@@ -2467,7 +2467,9 @@ class AkilliTahtaKilidi:
         if not self.soz_kart.winfo_ismapped():
             self.soz_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
         if duyuru:
-            self.duyuru_etiket.config(text=f"Duyuru : {duyuru}")
+            yeni_metin = f"Duyuru : {duyuru}"
+            if self.duyuru_etiket.cget("text") != yeni_metin:
+                self.duyuru_etiket.config(text=yeni_metin)
             if not self.duyuru_kart.winfo_ismapped():
                 self.duyuru_kart.pack(fill="x", pady=(0, 8), before=self.bilmece_kart)
         else:
@@ -2638,17 +2640,8 @@ class AkilliTahtaKilidi:
         try:
             self.root.attributes("-topmost", True)
             self.root.lift()
-            self.sifre_giris.focus_force()
-            if os.name != "nt":
-                wid = hex(self.root.winfo_id())
-                for cmd in (
-                    ["wmctrl", "-i", "-r", wid, "-b", "add,above,fullscreen,staysontop"],
-                    ["xdotool", "windowraise", str(self.root.winfo_id())],
-                ):
-                    try:
-                        subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                    except OSError:
-                        pass
+            if self.root.focus_get() != self.sifre_giris:
+                self.sifre_giris.focus_force()
         except tk.TclError:
             pass
     def _global_yakala(self):
@@ -2661,9 +2654,12 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
     def kilitle(self, aciklama: str = "Teneffüs Arası"):
-        self.durum_rozet.config(text=f"{aciklama.upper()} — TAHTA KİLİTLİ")
+        hedef_rozet = f"{aciklama.upper()} — TAHTA KİLİTLİ"
+        if self.durum_rozet.cget("text") != hedef_rozet:
+            self.durum_rozet.config(text=hedef_rozet)
         self._uyari_gizle()
         if self.kilitli:
+            self._en_uste_zorla()
             return
         self.kilitli = True
         self._sesi_kapat()
@@ -2672,13 +2668,12 @@ class AkilliTahtaKilidi:
         self.hata_etiket.config(text="")
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
-        self.root.withdraw()
         self.root.overrideredirect(True)
         self.root.geometry(f"{self.ekran_w}x{self.ekran_h}+0+0")
         self.root.deiconify()
         self.root.attributes("-topmost", True)
+        self.root.lift()
         self.root.update_idletasks()
-        self._en_uste_zorla()
         self._global_yakala()
         self.sifre_giris.focus_force()
     def kilidi_ac(self):
@@ -2733,13 +2728,12 @@ class AkilliTahtaKilidi:
                         text=f"Hatalı Etap Yetkili şifresi! Kalan hak: {self.mesai_disi_kalan_hak}"
                     )
             return
-        # Normal eğitim saatleri içi (teneffüs veya manuel kilit): Yönetici şifresi ile açılır
-        if yonetici_sifresi_dogru_mu(girilen, self.ayarlar):
-            if aktif_ders_bul(simdi, self.ayarlar) is None:
-                donem_anahtar, _, _, _ = kilit_donemi_bilgisi(simdi, self.ayarlar)
-                self.manuel_acilan_donem = donem_anahtar
-            else:
-                self.manuel_acilan_donem = None
+        # Normal eğitim saatleri içi veya manuel kilit: Yönetici/Kilit Açma şifresi ile açılır
+        acma_hash = self.ayarlar.get("kilit_acma_sifre_hash") or self.ayarlar.get("yonetici_sifre_hash")
+        sifre_ok = yonetici_sifresi_dogru_mu(girilen, self.ayarlar) or (sifre_ozetle(girilen) == acma_hash)
+        if sifre_ok:
+            donem_anahtar, _, _, _ = kilit_donemi_bilgisi(simdi, self.ayarlar)
+            self.manuel_acilan_donem = donem_anahtar
             self.manuel_kilit_aktif = False
             self.kilidi_ac()
         else:
@@ -2767,16 +2761,12 @@ class AkilliTahtaKilidi:
         panel_acik = (self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()) or sinif_acik
         if self.kilitli and not panel_acik:
             try:
-                if self.root.state() != "normal" or not self.root.winfo_viewable():
+                if not self.root.winfo_viewable():
                     self.root.deiconify()
-                if self.root.winfo_x() != 0 or self.root.winfo_y() != 0 or self.root.winfo_width() < self.ekran_w:
                     self.root.geometry(f"{self.ekran_w}x{self.ekran_h}+0+0")
-                self.root.lift()
-                self.root.attributes("-topmost", True)
-                if self.root.grab_current() is None:
                     self._global_yakala()
-                if self.root.focus_get() is None:
-                    self.sifre_giris.focus_force()
+                self.root.attributes("-topmost", True)
+                self.root.lift()
             except tk.TclError:
                 pass
         elif panel_acik:
