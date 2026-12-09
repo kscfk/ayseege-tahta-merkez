@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.10"
+SURUM = "19.12"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -154,6 +154,8 @@ VARSAYILAN_AYARLAR = {
     "medya_baslangic": "",
     "medya_bitis": "",
     "medya_bitis_modu": "tarih_saat",
+    "link_url": "",
+    "youtube_url": "",
     "gunluk_ders_programlari": {},
     "sifre_ayni_mi": True,
     "ozel_bilmeceler": [],
@@ -394,7 +396,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "sabah_acilis_izni", "otomatik_acilis_aktif", "otomatik_acilis_saati",
         "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
-        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "gunluk_ders_programlari", "sifre_ayni_mi",
+        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler",
         "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
@@ -425,7 +427,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     izinli_alanlar = (
         "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
-        "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "uyari_saniye",
+        "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "uyari_saniye",
         "ders_araliklari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -772,6 +774,8 @@ def ayarlari_yukle() -> dict:
         "medya_baslangic": "",
         "medya_bitis": "",
         "medya_bitis_modu": "tarih_saat",
+    "link_url": "",
+    "youtube_url": "",
         "gunluk_ders_programlari": {},
         "sifre_ayni_mi": True,
         "ozel_bilmeceler": [],
@@ -2416,6 +2420,37 @@ class AkilliTahtaKilidi:
             finally:
                 self._sinif_ota_calisiyor = False
         threading.Thread(target=_is, daemon=True).start()
+    def _baglanti_ve_youtube_kontrol_et(self):
+        simdi_dt = datetime.now()
+        goster_uygun, _beklemede = ortama_ve_zamana_uygun_mu(
+            simdi_dt,
+            self.ayarlar,
+            self.ayarlar.get("medya_modu") or self.ayarlar.get("yayin_ortami") or "derste",
+            self.ayarlar.get("medya_baslangic") or self.ayarlar.get("yayin_baslangic") or "",
+            self.ayarlar.get("medya_bitis") or self.ayarlar.get("yayin_bitis") or "",
+            self.ayarlar.get("medya_bitis_modu") or self.ayarlar.get("yayin_bitis_modu") or "tarih_saat",
+        )
+        if not goster_uygun:
+            self._son_acilan_baglanti = ""
+            return
+        yt_url = (self.ayarlar.get("youtube_url") or "").strip()
+        ln_url = (self.ayarlar.get("link_url") or "").strip()
+        hedef_url = yt_url if yt_url.startswith("http") else (ln_url if ln_url.startswith("http") else "")
+        if not hedef_url:
+            self._son_acilan_baglanti = ""
+            return
+        if hedef_url == getattr(self, "_son_acilan_baglanti", ""):
+            return
+        self._son_acilan_baglanti = hedef_url
+        if os.name != "nt":
+            for tarayici in ("xdg-open", "chromium", "chromium-browser", "google-chrome", "firefox"):
+                if shutil.which(tarayici):
+                    try:
+                        subprocess.Popen([tarayici, hedef_url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                        break
+                    except OSError:
+                        continue
+
     def _medya_kontrol_et(self):
         medya_modu = (self.ayarlar.get("medya_modu") or "her_zaman").strip().lower()
         simdi_dt = datetime.now()
@@ -2521,6 +2556,7 @@ class AkilliTahtaKilidi:
         self._duyuru_gorunumunu_guncelle(simdi)
         self._kayan_yazi_durumu_guncelle(simdi)
         self._medya_kontrol_et()
+        self._baglanti_ve_youtube_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
             return
