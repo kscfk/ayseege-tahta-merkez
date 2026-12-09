@@ -5,7 +5,6 @@ Proje / Uygulama : Akıllı Tahta Teneffüs Kilidi (Pardus ETAP & Windows)
 Okul             : Beyoğlu / Ayşe Ege Mesleki ve Teknik Anadolu Lisesi - Bilişim Teknolojileri Alanı
 Telif Hakkı      : © 2026 Sonay Naz Şahin & Fidan Oğuz
 """
-
 import getpass
 import hashlib
 import json
@@ -23,39 +22,32 @@ import sys
 import tempfile
 import time as _time
 from datetime import datetime, time, timedelta
-
 try:
     import fcntl
 except ImportError:
     fcntl = None
-
 try:
     import tkinter as tk
 except ImportError:
     tk = None
-
 try:
     from PIL import Image, ImageSequence
 except ImportError:
     Image = None
     ImageSequence = None
-
 try:
     from PIL import ImageTk
     PIL_MEVCUT = (Image is not None and ImageSequence is not None)
 except ImportError:
     ImageTk = None
     PIL_MEVCUT = False
-
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-
-SURUM = "19.0"
+SURUM = "19.5"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
-TELIF_METNI = "© 2026 Sonay Naz Şahin & Fidan Oğuz  •  Beyoğlu / Ayşe Ege MTAL"
-
+TELIF_METNI = "Teknolog Yazılım (Bilişim Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
 # Varsayılan yönetici şifresi tuzlu SHA-256 özeti (bil5434aege)
 SIFRE_TUZ = "AEGE_MTAL_BT_2026_SALT:"
 VARSAYILAN_SIFRE_HASH = "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89"
@@ -64,71 +56,60 @@ VARSAYILAN_ETAP_YETKILI_HASH = "823b3d422f71357d43eb671a2100139c139d334711f9b4bf
 SINIF_GIRIS_SIFRE_HASH = "302ccde0bea3bbdab349cd5ca97f3ee0c7e943f0817ba67c414aa0b3c5f96a6c"  # bilbil (tek seferlik öğle arası sınıf tanımlama)
 SINIF_GIRIS_BASLANGIC = datetime(2026, 12, 8, 13, 15, 0)
 SINIF_GIRIS_BITIS = datetime(2026, 12, 8, 13, 40, 0)
-
 KLASOR = os.path.dirname(os.path.abspath(__file__))
 OKUL_LOGO_YOLU = os.path.join(KLASOR, "okul_logo.png")
 BOLUM_LOGO_YOLU = os.path.join(KLASOR, "bolum_logo.png")
 BAYRAK_GIF_YOLU = os.path.join(KLASOR, "turk_bayragi.gif")
-
 TEMALAR = {
     "Obsidyen Koyu": {
-        "BG_ANA": "#05070D",
-        "BG_KART": "#0C1220",
-        "BG_GIRIS": "#162033",
-        "BG_SOZ": "#0A0F1C",
-        "BG_BILMECE": "#0D1526",
-        "KENAR": "#26354D",
-        "VURGU": "#38BDF8",
-        "KIRMIZI": "#DC2626",
-        "YESIL": "#22C55E",
-        "ALTIN": "#F59E0B",
-        "METIN": "#F8FAFC",
-        "ALT_METIN": "#94A3B8",
+        "BG_ANA": "#05070D", "BG_KART": "#0C1220", "BG_GIRIS": "#162033",
+        "BG_SOZ": "#0A0F1C", "BG_BILMECE": "#0D1526", "KENAR": "#26354D",
+        "VURGU": "#38BDF8", "KIRMIZI": "#DC2626", "YESIL": "#22C55E",
+        "ALTIN": "#F59E0B", "METIN": "#F8FAFC", "ALT_METIN": "#94A3B8",
     },
     "Gece Laciverti": {
-        "BG_ANA": "#071326",
-        "BG_KART": "#0E203D",
-        "BG_GIRIS": "#173057",
-        "BG_SOZ": "#0B1931",
-        "BG_BILMECE": "#102445",
-        "KENAR": "#2B4C7E",
-        "VURGU": "#60A5FA",
-        "KIRMIZI": "#EF4444",
-        "YESIL": "#22C55E",
-        "ALTIN": "#FBBF24",
-        "METIN": "#F8FAFC",
-        "ALT_METIN": "#93C5FD",
+        "BG_ANA": "#071326", "BG_KART": "#0E203D", "BG_GIRIS": "#173057",
+        "BG_SOZ": "#0B1931", "BG_BILMECE": "#102445", "KENAR": "#2B4C7E",
+        "VURGU": "#60A5FA", "KIRMIZI": "#EF4444", "YESIL": "#22C55E",
+        "ALTIN": "#FBBF24", "METIN": "#F8FAFC", "ALT_METIN": "#93C5FD",
     },
     "Zümrüt Koyu": {
-        "BG_ANA": "#041411",
-        "BG_KART": "#0A241E",
-        "BG_GIRIS": "#12382F",
-        "BG_SOZ": "#071B17",
-        "BG_BILMECE": "#0D2B24",
-        "KENAR": "#1F574A",
-        "VURGU": "#34D399",
-        "KIRMIZI": "#EF4444",
-        "YESIL": "#22C55E",
-        "ALTIN": "#F59E0B",
-        "METIN": "#F0FDF4",
-        "ALT_METIN": "#86EFAC",
+        "BG_ANA": "#041411", "BG_KART": "#0A241E", "BG_GIRIS": "#12382F",
+        "BG_SOZ": "#071B17", "BG_BILMECE": "#0D2B24", "KENAR": "#1F574A",
+        "VURGU": "#34D399", "KIRMIZI": "#EF4444", "YESIL": "#22C55E",
+        "ALTIN": "#F59E0B", "METIN": "#F0FDF4", "ALT_METIN": "#86EFAC",
     },
     "Bordo Kurumsal": {
-        "BG_ANA": "#14060A",
-        "BG_KART": "#230B12",
-        "BG_GIRIS": "#36121C",
-        "BG_SOZ": "#1B080E",
-        "BG_BILMECE": "#290D16",
-        "KENAR": "#5E1F31",
-        "VURGU": "#F59E0B",
-        "KIRMIZI": "#E11D48",
-        "YESIL": "#22C55E",
-        "ALTIN": "#FBBF24",
-        "METIN": "#FFF1F2",
-        "ALT_METIN": "#FDA4AF",
+        "BG_ANA": "#14060A", "BG_KART": "#230B12", "BG_GIRIS": "#36121C",
+        "BG_SOZ": "#1B080E", "BG_BILMECE": "#290D16", "KENAR": "#5E1F31",
+        "VURGU": "#F59E0B", "KIRMIZI": "#E11D48", "YESIL": "#22C55E",
+        "ALTIN": "#FBBF24", "METIN": "#FFF1F2", "ALT_METIN": "#FDA4AF",
+    },
+    "Safir Mavi": {
+        "BG_ANA": "#061024", "BG_KART": "#0C1C3D", "BG_GIRIS": "#152D5C",
+        "BG_SOZ": "#091630", "BG_BILMECE": "#0E224A", "KENAR": "#254680",
+        "VURGU": "#38BDF8", "KIRMIZI": "#F43F5E", "YESIL": "#10B981",
+        "ALTIN": "#FBBF24", "METIN": "#F0F9FF", "ALT_METIN": "#7DD3FC",
+    },
+    "Kehribar Toprak": {
+        "BG_ANA": "#140D05", "BG_KART": "#241709", "BG_GIRIS": "#38240E",
+        "BG_SOZ": "#1A1107", "BG_BILMECE": "#2B1C0B", "KENAR": "#613E18",
+        "VURGU": "#FBBF24", "KIRMIZI": "#DC2626", "YESIL": "#22C55E",
+        "ALTIN": "#F59E0B", "METIN": "#FFFBEB", "ALT_METIN": "#FCD34D",
+    },
+    "Mor Teknoloji": {
+        "BG_ANA": "#0E071D", "BG_KART": "#1A0D33", "BG_GIRIS": "#29154F",
+        "BG_SOZ": "#130926", "BG_BILMECE": "#1F103D", "KENAR": "#462682",
+        "VURGU": "#A78BFA", "KIRMIZI": "#F43F5E", "YESIL": "#34D399",
+        "ALTIN": "#FBBF24", "METIN": "#F5F3FF", "ALT_METIN": "#C4B5FD",
+    },
+    "Kutup Aydınlık": {
+        "BG_ANA": "#E2E8F0", "BG_KART": "#F8FAFC", "BG_GIRIS": "#E2E8F0",
+        "BG_SOZ": "#F1F5F9", "BG_BILMECE": "#EEF2FF", "KENAR": "#94A3B8",
+        "VURGU": "#0284C7", "KIRMIZI": "#DC2626", "YESIL": "#16A34A",
+        "ALTIN": "#D97706", "METIN": "#0F172A", "ALT_METIN": "#475569",
     },
 }
-
 VARSAYILAN_DERSLER = [
     ["08:30", "09:10", "1. Ders"],
     ["09:25", "10:05", "2. Ders"],
@@ -142,7 +123,6 @@ VARSAYILAN_DERSLER = [
     ["16:00", "16:40", "10. Ders"],
     ["16:50", "17:30", "11. Ders"],
 ]
-
 VARSAYILAN_AYARLAR = {
     "yonetici_sifre_hash": VARSAYILAN_SIFRE_HASH,
     "etap_yetkili_sifre_hash": VARSAYILAN_ETAP_YETKILI_HASH,
@@ -162,13 +142,22 @@ VARSAYILAN_AYARLAR = {
     "sinif_adi": "",
     "duyuru": "",
     "kayan_yazi": "",
+    "kayan_yazi_konum": "alt",
+    "kayan_yazi_ofset_px": 0,
+    "medya_url": "",
+    "medya_tipi": "",
+    "medya_modu": "her_zaman",
+    "gunluk_ders_programlari": {},
+    "sifre_ayni_mi": True,
+    "ozel_bilmeceler": [],
+    "ozel_sozler": [],
+    "ozel_gunler": {},
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
     "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
     "ders_araliklari": VARSAYILAN_DERSLER,
 }
-
 ZEKA_BILMECELERI = [
     ("Bir yarışta 2. olan kişiyi geçersen kaçıncı olursun?", "2. olursun (2. sıradakinin yerini alırsın)."),
     ("Ağzı yok ama konuşur, kulağı yok ama duyar, vücudu yok ama rüzgârla canlanır. Nedir?", "Yankı."),
@@ -231,7 +220,6 @@ ZEKA_BILMECELERI = [
     ("Kendi ışığı yoktur ama geceleri dünyayı aydınlatır. Nedir?", "Ay."),
     ("Hiçbir dili bilmez ama dünyadaki tüm dilleri konuşur. Nedir?", "Yankı."),
 ]
-
 MEB_OZEL_GUNLER = {
     (1, 1): ("YENİ YIL", "Sağlık, başarı ve verimli bir öğrenim yılı dileriz."),
     (2, 28): ("SİVİL SAVUNMA GÜNÜ", "Bilinçli toplum, güvenli gelecek: Afetlere karşı her zaman hazırlıklı olalım."),
@@ -261,7 +249,6 @@ MEB_OZEL_GUNLER = {
     (12, 10): ("DÜNYA İNSAN HAKLARI GÜNÜ", "İnsan onuruna saygı, adalet ve eşitlik ortak geleceğimizin güvencesidir."),
     (12, 27): ("MEHMET AKİF ERSOY'U ANMA GÜNÜ", "Millî şairimiz Mehmet Akif Ersoy'u rahmet, saygı ve minnetle anıyoruz."),
 }
-
 MEB_OZEL_HAFTALAR = [
     (1, 7, 13, "ENERJİ TASARRUFU HAFTASI", "Enerjiyi verimli kullanmak geleceğimize sahip çıkmaktır."),
     (3, 1, 7, "YEŞİLAY HAFTASI", "Sağlıklı yaşam ve bağımsız gelecek için her türlü bağımlılıktan uzak duralım."),
@@ -272,7 +259,6 @@ MEB_OZEL_HAFTALAR = [
     (11, 1, 4, "KIZILAY HAFTASI", "İyilik ve dayanışma paylaştıkça büyür."),
     (12, 12, 18, "TUTUM, YATIRIM VE TÜRK MALLARI HAFTASI", "Üretmek, tasarruf etmek ve yerli değerlerimize sahip çıkmak ülkemizi güçlendirir."),
 ]
-
 EGITIM_SOZLERI = [
     ("Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk hâlinde yaşatır; ya da esaret ve sefalete terk eder.", "Mustafa Kemal Atatürk"),
     ("Hayatta en hakiki mürşit ilimdir, fendir.", "Mustafa Kemal Atatürk"),
@@ -315,12 +301,9 @@ EGITIM_SOZLERI = [
     ("Zorluklar, azimle çalışan insanlar için birer basamaktır.", "Mehmet Akif Ersoy"),
     ("İnsan, öğrendiklerini hayata geçirdiği ölçüde olgunlaşır.", "Farabi"),
 ]
-
-
 # ==============================================================================
 # AYAR YÖNETİMİ, KULLANICI YETKİLERİ VE ZAMAN MANTIĞI
 # ==============================================================================
-
 def ayar_dosya_yolu() -> str:
     if os.name == "nt":
         ortak = r"C:\ProgramData\AkilliTahtaKilidi"
@@ -331,9 +314,6 @@ def ayar_dosya_yolu() -> str:
         if os.path.isdir(sistem_dizin):
             return os.path.join(sistem_dizin, "ayarlar.json")
     return os.path.join(KLASOR, "ayarlar.json")
-
-
-
 def _sinif_adi_yollari() -> list:
     if os.name == "nt":
         return [
@@ -344,8 +324,6 @@ def _sinif_adi_yollari() -> list:
         "/var/tmp/akilli_tahta_sinif_adi.txt",
         os.path.join(os.path.expanduser("~"), ".config", "akilli-tahta-kilidi", "sinif_adi.txt"),
     ]
-
-
 def yerel_sinif_adi_oku() -> str:
     for yol in _sinif_adi_yollari():
         if os.path.exists(yol):
@@ -356,8 +334,6 @@ def yerel_sinif_adi_oku() -> str:
             except OSError:
                 continue
     return ""
-
-
 def yerel_sinif_adi_kaydet(sinif_adi: str) -> bool:
     temiz = (sinif_adi or "").strip()
     basarili = False
@@ -375,19 +351,60 @@ def yerel_sinif_adi_kaydet(sinif_adi: str) -> bool:
         except OSError:
             continue
     return basarili
-
-
 def sinif_adi_normalize(ad: str) -> str:
     return re.sub(r"[\s\-_./]+", "", (ad or "").strip()).upper()
-
-
 def sinif_giris_penceresi_aktif_mi(simdi_dt: datetime, ayar: dict) -> bool:
     """Sadece 8 Aralık 2026 13:15-13:40 arasında ve sınıf adı henüz girilmemişse True döner."""
     if (ayar.get("sinif_adi") or "").strip():
         return False
     return SINIF_GIRIS_BASLANGIC <= simdi_dt < SINIF_GIRIS_BITIS
 
+GUVENLIK_ANAHTAR_TUZ = "AEGE_MTAL_HMAC_2026_FK_SECURITY_KEY_V1:"
 
+def uzak_veri_imza_dogrula(veri: dict) -> bool:
+    """
+    GitHub'dan cekilen ayarlar_merkez.json / sinif_ayarlari.json icinde
+    'imza_sha256' alani varsa butunluk dogrulamasi yapar.
+    Imza varsa ve uyusmuyorsa korsan/yetkisiz mudahaleye karsi dosyayi reddeder.
+    """
+    if not isinstance(veri, dict):
+        return False
+    imza = (veri.get("imza_sha256") or "").strip().lower()
+    if not imza:
+        # Geriye donuk uyumluluk: henuz imzalanmamis eski dosyalara izin ver
+        return True
+    kopya = {k: v for k, v in veri.items() if k != "imza_sha256"}
+    kanonik = json.dumps(kopya, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    beklenen = hashlib.sha256((GUVENLIK_ANAHTAR_TUZ + kanonik).encode("utf-8")).hexdigest().lower()
+    return imza == beklenen
+
+def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
+    """GitHub ayarlar_merkez.json içindeki genel okul ayarlarını temel ayarların üzerine uygular."""
+    sonuc = dict(temel_ayar)
+    if not isinstance(merkez_veri, dict) or not merkez_veri:
+        return sonuc
+    izinli_genel = (
+        "sabah_acilis_izni", "otomatik_acilis_aktif", "otomatik_acilis_saati",
+        "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
+        "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
+        "kayan_yazi_konum", "kayan_yazi_ofset_px", "medya_url", "medya_tipi", "medya_modu", "gunluk_ders_programlari", "sifre_ayni_mi",
+        "ozel_bilmeceler", "ozel_sozler", "ozel_gunler",
+        "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
+    )
+    for alan in izinli_genel:
+        if alan in merkez_veri and merkez_veri[alan] not in (None, ""):
+            if alan == "tema" and merkez_veri[alan] not in TEMALAR:
+                continue
+            if alan == "ders_araliklari":
+                if isinstance(merkez_veri[alan], list) and len(merkez_veri[alan]) > 0:
+                    sonuc[alan] = merkez_veri[alan]
+            else:
+                sonuc[alan] = merkez_veri[alan]
+    # Eğer merkezde duyuru veya kayan_yazi özellikle boş string olarak temizlendiyse onu da yansıt
+    for temizlenebilir in ("duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi"):
+        if temizlenebilir in merkez_veri and isinstance(merkez_veri[temizlenebilir], str):
+            sonuc[temizlenebilir] = merkez_veri[temizlenebilir]
+    return sonuc
 def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     """GitHub sinif_ayarlari.json içindeki kurallardan bu tahtanın sınıfına uyanları uygular."""
     sonuc = dict(temel_ayar)
@@ -399,7 +416,8 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     if not isinstance(kurallar, list):
         return sonuc
     izinli_alanlar = (
-        "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "uyari_saniye",
+        "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
+        "kayan_yazi_ofset_px", "medya_url", "medya_tipi", "medya_modu", "uyari_saniye",
         "ders_araliklari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -415,15 +433,10 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
                 if alan in kural:
                     sonuc[alan] = kural[alan]
     return sonuc
-
-
-
 def _form_durum_yolu() -> str:
     if os.name == "nt":
         return r"C:\ProgramData\AkilliTahtaKilidi\form_gonderildi.json"
     return "/var/tmp/akilli_tahta_form_gonderildi.json"
-
-
 def _yerel_ip_bul() -> str:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -434,8 +447,6 @@ def _yerel_ip_bul() -> str:
         return ip
     except Exception:
         return "bilinmiyor"
-
-
 def _google_form_urls_coz(raw_url: str) -> tuple[str, str, str]:
     """viewform ve formResponse URL'lerini ve form anahtarını döndürür."""
     u = (raw_url or "").strip()
@@ -456,8 +467,6 @@ def _google_form_urls_coz(raw_url: str) -> tuple[str, str, str]:
     resp_url = urllib.parse.urlunsplit((parca.scheme or "https", parca.netloc, resp_yol, "", ""))
     form_id = hashlib.sha256(resp_url.encode("utf-8")).hexdigest()[:16]
     return view_url, resp_url, form_id
-
-
 def _google_form_alanlari_ayikla(html_icerik: str) -> list:
     """
     Google Form HTML sayfasındaki FB_PUBLIC_LOAD_DATA_ içinden
@@ -485,13 +494,10 @@ def _google_form_alanlari_ayikla(html_icerik: str) -> list:
                         sonuc.append((entry_id, baslik, secenekler))
         except Exception:
             sonuc = []
-
     if not sonuc:
         for eid in dict.fromkeys(re.findall(r'name="entry\.(\d+)"', html_icerik)):
             sonuc.append((eid, "", []))
     return sonuc
-
-
 def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False) -> tuple[bool, str]:
     """Tahtanın sınıf adını Google Form'a bir kez otomatik olarak gönderir."""
     temiz_sinif = (sinif_adi or "").strip()
@@ -500,7 +506,6 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
     view_url, resp_url, form_id = _google_form_urls_coz(form_url)
     if not resp_url.startswith("http"):
         return False, "Geçerli bir Google Form adresi tanımlı değil."
-
     durum_yol = _form_durum_yolu()
     kayitlar = {}
     if os.path.exists(durum_yol):
@@ -510,11 +515,9 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
                 kayitlar = {}
         except Exception:
             kayitlar = {}
-
     kayit_anahtari = f"{form_id}:{temiz_sinif}"
     if not zorla and kayit_anahtari in kayitlar:
         return True, "Bu sınıf adı daha önce forma gönderilmiş."
-
     try:
         ctx = ssl.create_default_context()
         req_get = urllib.request.Request(
@@ -523,16 +526,13 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
         )
         with urllib.request.urlopen(req_get, timeout=8, context=ctx) as resp:
             html_metin = resp.read().decode("utf-8", errors="replace")
-
         alanlar = _google_form_alanlari_ayikla(html_metin)
         if not alanlar:
             return False, "Form soru alanları okunamadı (form herkese açık mı?)."
-
         ip_str = _yerel_ip_bul()
         host_str = socket.gethostname()
         zaman_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         post_veri = {}
-
         for idx, (eid, baslik, secenekler) in enumerate(alanlar):
             b_low = baslik.lower()
             if "ip" in b_low:
@@ -552,7 +552,6 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
                             deger = opt
                             break
             post_veri[f"entry.{eid}"] = deger
-
         encoded = urllib.parse.urlencode(post_veri).encode("utf-8")
         req_post = urllib.request.Request(
             resp_url,
@@ -567,7 +566,6 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
             durum_kodu = getattr(resp_p, "status", 200)
             if durum_kodu not in (200, 302):
                 return False, f"Form sunucusu hata döndürdü: HTTP {durum_kodu}"
-
         kayitlar[kayit_anahtari] = {
             "sinif_adi": temiz_sinif,
             "ip": ip_str,
@@ -587,22 +585,16 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
         return True, f"'{temiz_sinif}' sınıf adı Google Form'a gönderildi."
     except Exception as exc:
         return False, f"Form gönderim hatası: {exc}"
-
-
 def mevcut_kullanici_adi() -> str:
     try:
         return getpass.getuser().strip().lower()
     except Exception:
         return os.environ.get("USER", os.environ.get("USERNAME", "")).strip().lower()
-
-
 def parse_saat(saat_str: str) -> time:
     saat, dakika = map(int, saat_str.strip().split(":"))
     if not (0 <= saat <= 23 and 0 <= dakika <= 59):
         raise ValueError("Geçersiz saat")
     return time(hour=saat, minute=dakika)
-
-
 def _tarih_saat_coz(metin: str, bitis_mi: bool = False):
     s = (metin or "").strip()
     if not s:
@@ -616,8 +608,6 @@ def _tarih_saat_coz(metin: str, bitis_mi: bool = False):
         except ValueError:
             continue
     return None
-
-
 def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     """
     Süreli veya süresiz duyuruyu çözer.
@@ -632,7 +622,6 @@ def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     bas_str = (ayar.get("duyuru_baslangic") or "").strip()
     bit_str = (ayar.get("duyuru_bitis") or "").strip()
     metin = ham
-
     # Başta [bitiş] veya [başlangıç | bitiş] etiketi varsa ayıkla
     if ham.startswith("[") and "]" in ham:
         etiket, _, kalan = ham[1:].partition("]")
@@ -647,7 +636,6 @@ def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
             if _tarih_saat_coz(etiket, True) is not None:
                 bit_str = etiket.strip()
                 metin = kalan
-
     if not metin:
         return ""
     bas_dt = _tarih_saat_coz(bas_str, bitis_mi=False)
@@ -657,8 +645,6 @@ def aktif_duyuru_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     if bit_dt is not None and simdi >= bit_dt:
         return ""
     return metin
-
-
 def _kayan_yazi_sure_coz(ham: str):
     """
     '[5dk] Mesaj', '[30sn] Mesaj' veya '[1sa] Mesaj' biçimini çözer.
@@ -675,8 +661,6 @@ def _kayan_yazi_sure_coz(ham: str):
     if birim.startswith("sa"):
         return max(60, miktar * 3600), metin
     return max(10, miktar * 60), metin
-
-
 def aktif_kayan_yazi_coz(ayar: dict, simdi_dt: datetime = None):
     """
     Kayan yazı metnini ve varsa 'göründüğü andan itibaren' süresini (sn) döndürür.
@@ -697,13 +681,9 @@ def aktif_kayan_yazi_coz(ayar: dict, simdi_dt: datetime = None):
         return "", "", None
     anahtar = hashlib.sha256(ham.encode("utf-8")).hexdigest()[:16]
     return anahtar, metin, None
-
-
 def aktif_kayan_yazi_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     _, metin, _ = aktif_kayan_yazi_coz(ayar, simdi_dt)
     return metin
-
-
 def kullanici_listesi_temizle(deger) -> list:
     if isinstance(deger, str):
         parcalar = [p.strip().lower() for p in deger.split(",") if p.strip()]
@@ -711,8 +691,6 @@ def kullanici_listesi_temizle(deger) -> list:
     if isinstance(deger, list):
         return [str(p).strip().lower() for p in deger if str(p).strip()]
     return []
-
-
 def ayarlari_yukle() -> dict:
     ayar = {
         "yonetici_sifre_hash": VARSAYILAN_AYARLAR["yonetici_sifre_hash"],
@@ -731,6 +709,16 @@ def ayarlari_yukle() -> dict:
         "sinif_adi": VARSAYILAN_AYARLAR["sinif_adi"],
         "duyuru": VARSAYILAN_AYARLAR["duyuru"],
         "kayan_yazi": VARSAYILAN_AYARLAR["kayan_yazi"],
+        "kayan_yazi_konum": VARSAYILAN_AYARLAR["kayan_yazi_konum"],
+        "kayan_yazi_ofset_px": 0,
+        "medya_url": VARSAYILAN_AYARLAR["medya_url"],
+        "medya_tipi": VARSAYILAN_AYARLAR["medya_tipi"],
+        "medya_modu": "her_zaman",
+        "gunluk_ders_programlari": {},
+        "sifre_ayni_mi": True,
+        "ozel_bilmeceler": [],
+        "ozel_sozler": [],
+        "ozel_gunler": {},
         "duyuru_baslangic": VARSAYILAN_AYARLAR["duyuru_baslangic"],
         "duyuru_bitis": VARSAYILAN_AYARLAR["duyuru_bitis"],
         "guncelleme_url": VARSAYILAN_AYARLAR["guncelleme_url"],
@@ -797,8 +785,6 @@ def ayarlari_yukle() -> dict:
     if not ayar.get("sinif_adi"):
         ayar["sinif_adi"] = yerel_sinif_adi_oku()
     return ayar
-
-
 def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
     # Pardus/Linux sistemlerde ayarlar.json root:root + chattr +i ile kilitlidir.
     # Değişiklikler yalnızca yönetici şifresiyle root koruma servisi üzerinden kaydedilir.
@@ -814,7 +800,6 @@ def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
             with open(istek_yol, "w", encoding="utf-8") as f:
                 json.dump({"sifre": dogrulanan_sifre, "ayarlar": ayar}, f, ensure_ascii=False)
             os.chmod(istek_yol, 0o600)
-
             for _ in range(35):
                 if os.path.exists(sonuc_yol):
                     with open(sonuc_yol, "r", encoding="utf-8") as f:
@@ -829,7 +814,6 @@ def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
             return False, "Koruma servisi yanıt vermedi (akilli-tahta-koruma servisini kontrol edin)."
         except Exception as exc:
             return False, f"Güvenli kayıt hatası: {exc}"
-
     yol = ayar_dosya_yolu()
     try:
         os.makedirs(os.path.dirname(yol), exist_ok=True)
@@ -838,29 +822,19 @@ def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
         return True, "Ayarlar kaydedildi ve anında uygulandı."
     except Exception as exc:
         return False, f"Ayarlar kaydedilemedi: {exc}"
-
-
 def sifre_ozetle(sifre: str) -> str:
     return hashlib.sha256((SIFRE_TUZ + sifre.strip()).encode("utf-8")).hexdigest()
-
-
 def yonetici_sifresi_dogru_mu(girilen: str, ayar: dict = None) -> bool:
     hedef_hash = (ayar or ayarlari_yukle())["yonetici_sifre_hash"]
     return sifre_ozetle(girilen) == hedef_hash
-
-
 def etap_yetkili_sifresi_dogru_mu(girilen: str, ayar: dict = None) -> bool:
     hedef_hash = (ayar or ayarlari_yukle()).get("etap_yetkili_sifre_hash", VARSAYILAN_ETAP_YETKILI_HASH)
     return sifre_ozetle(girilen) == hedef_hash
-
-
 def yetkili_oturum_mu(kullanici: str, ayar: dict) -> bool:
     """Etap Yetkili (etapadmin) vb. bakım yetkisine sahip kullanıcı mı?"""
     k = kullanici.strip().lower()
     yetkililer = [u.strip().lower() for u in ayar.get("yetkili_kullanicilar", [])]
     return k in yetkililer
-
-
 def egitim_oturumu_izinli_mi(kullanici: str, ayar: dict) -> bool:
     """Ders saatlerinde bu kullanıcının tahtayı açmasına izin var mı?"""
     k = kullanici.strip().lower()
@@ -868,13 +842,9 @@ def egitim_oturumu_izinli_mi(kullanici: str, ayar: dict) -> bool:
         return True
     izinliler = [u.strip().lower() for u in ayar.get("egitim_kullanicilari", ["*"])]
     return ("*" in izinliler) or (k in izinliler)
-
-
 def hafta_sonu_serbest_mi(simdi_dt: datetime, ayar: dict) -> bool:
     """Hafta sonu (Cumartesi/Pazar) ve hafta sonu kilidi kapalıysa kilit tamamen devre dışıdır."""
     return simdi_dt.weekday() >= 5 and not ayar.get("hafta_sonu_kilitli", False)
-
-
 def egitim_gunu_ve_saati_icinde_mi(simdi_dt: datetime, ayar: dict) -> bool:
     """Sabah açılış izni (08:25) ile kapanma saati (15:55) arası eğitim zaman dilimi mi?"""
     if simdi_dt.weekday() >= 5:
@@ -886,8 +856,6 @@ def egitim_gunu_ve_saati_icinde_mi(simdi_dt: datetime, ayar: dict) -> bool:
         return parse_saat(sabah_str) <= simdi_t < parse_saat(kap_str)
     except ValueError:
         return True
-
-
 def teneffusleri_hesapla(dersler: list) -> list:
     sirali = sorted(dersler, key=lambda d: parse_saat(d[0]))
     teneffusler = []
@@ -901,7 +869,16 @@ def teneffusleri_hesapla(dersler: list) -> list:
             ad = "Öğle Teneffüsü" if fark_dk >= 25 else f"{i + 1}. Teneffüs"
             teneffusler.append((bit1, bas2, ad))
     return teneffusler
-
+def gunluk_ders_listesi_getir(simdi_dt: datetime, ayar: dict) -> list:
+    """Bugünün hafta içi adına göre özel ders programı varsa onu, yoksa genel ders_araliklari listesini döner."""
+    gun_adlari = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
+    bugun_adi = gun_adlari[simdi_dt.weekday()] if 0 <= simdi_dt.weekday() < 7 else ""
+    ozel_gun_prog = ayar.get("gunluk_ders_programlari") or {}
+    if isinstance(ozel_gun_prog, dict) and bugun_adi in ozel_gun_prog:
+        lst = ozel_gun_prog[bugun_adi]
+        if isinstance(lst, list) and len(lst) > 0:
+            return lst
+    return ayar.get("ders_araliklari") or VARSAYILAN_DERSLER
 
 def aktif_ders_bul(simdi_dt: datetime, ayar: dict):
     if ayar.get("hafta_sonu_kilitli", False) and simdi_dt.weekday() >= 5:
@@ -917,35 +894,26 @@ def aktif_ders_bul(simdi_dt: datetime, ayar: dict):
                 return (-1, sabah_str, ayar["ders_araliklari"][0][0], "Sabah Hazırlık")
         except ValueError:
             pass
-
     for idx, (bas_str, bit_str, ad) in enumerate(ayar["ders_araliklari"]):
         if parse_saat(bas_str) <= simdi_t < parse_saat(bit_str):
             return (idx, bas_str, bit_str, ad)
     return None
-
-
 def kilit_donemi_bilgisi(simdi_dt: datetime, ayar: dict):
     bugun = simdi_dt.date()
     simdi_t = simdi_dt.time()
     dersler = sorted(ayar["ders_araliklari"], key=lambda d: parse_saat(d[0]))
-
     if ayar.get("hafta_sonu_kilitli", False) and simdi_dt.weekday() >= 5:
         return (f"haftasonu_{bugun}", "Hafta Sonu — Yalnızca Etap Yetkili", None, 0)
-
     teneffusler = teneffusleri_hesapla(dersler)
     for idx, (bas_str, bit_str, ad) in enumerate(teneffusler):
         if parse_saat(bas_str) <= simdi_t < parse_saat(bit_str):
             bit_dt = datetime.combine(bugun, parse_saat(bit_str))
             return (f"teneffus_{bas_str}_{bit_str}", ad, bit_dt, idx)
-
     sabah_str = ayar.get("sabah_acilis_izni", "08:25") or (dersler[0][0] if dersler else "08:25")
     sabah_t = parse_saat(sabah_str)
     if simdi_t < sabah_t:
         return (f"ders_oncesi_{bugun}", "Eğitim Saati Dışı (Sabah)", datetime.combine(bugun, sabah_t), 8)
-
     return (f"ders_sonrasi_{bugun}", "Eğitim Saati Dışı — Yalnızca Etap Yetkili", None, 9)
-
-
 def kapanma_penceresinde_mi(simdi_dt: datetime, ayar: dict) -> bool:
     """
     Otomatik kapanma YALNIZCA okul günlerinde ve kapanma saatinden sonraki
@@ -962,13 +930,9 @@ def kapanma_penceresinde_mi(simdi_dt: datetime, ayar: dict) -> bool:
         return kap_dt <= simdi_dt < (kap_dt + timedelta(minutes=2))
     except ValueError:
         return False
-
-
 def teneffus_bilmecesi_getir(tarih, slot_indeksi: int) -> tuple[str, str]:
     indeks = (tarih.toordinal() * 11 + slot_indeksi * 3) % len(ZEKA_BILMECELERI)
     return ZEKA_BILMECELERI[indeks]
-
-
 def gunun_mesajini_getir(tarih, slot_indeksi: int = 0) -> tuple[str, str, bool]:
     anahtar = (tarih.month, tarih.day)
     if anahtar in MEB_OZEL_GUNLER:
@@ -980,8 +944,6 @@ def gunun_mesajini_getir(tarih, slot_indeksi: int = 0) -> tuple[str, str, bool]:
     indeks = (tarih.toordinal() * 13 + slot_indeksi * 5) % len(EGITIM_SOZLERI)
     soz, yazar = EGITIM_SOZLERI[indeks]
     return "", f"“{soz}”  — {yazar}", False
-
-
 def manuel_kilit_tetik_yolu() -> str:
     if os.name == "nt":
         ortak = r"C:\ProgramData\AkilliTahtaKilidi"
@@ -990,8 +952,6 @@ def manuel_kilit_tetik_yolu() -> str:
         return os.path.join(tempfile.gettempdir(), "akilli_tahta_manuel_kilit.flag")
     uid = os.getuid() if hasattr(os, "getuid") else 0
     return os.path.join(tempfile.gettempdir(), f"akilli_tahta_manuel_kilit_{uid}.flag")
-
-
 def manuel_kilit_tetikle():
     yol = manuel_kilit_tetik_yolu()
     try:
@@ -1004,8 +964,6 @@ def manuel_kilit_tetikle():
                 pass
     except OSError:
         pass
-
-
 def tek_ornek_kilidi_al():
     if os.name == "nt":
         try:
@@ -1028,22 +986,17 @@ def tek_ornek_kilidi_al():
         return dosya
     except OSError:
         sys.exit(0)
-
-
 # ==============================================================================
 # ANA KİLİT UYGULAMASI + KAPSAMLI YÖNETİCİ AYAR PANELİ
 # ==============================================================================
-
 class AkilliTahtaKilidi:
     def __init__(self, root: "tk.Tk", test_kilit: bool = False):
         self.root = root
         self.ayarlar = ayarlari_yukle()
         self.tema = TEMALAR[self.ayarlar["tema"]]
         self.aktif_kullanici = mevcut_kullanici_adi()
-
         self.root.title("Akıllı Tahta Teneffüs Kilidi")
         self.root.configure(bg=self.tema["BG_ANA"])
-
         self.kilitli = False
         self.manuel_kilit_aktif = test_kilit
         self.manuel_acilan_donem = None
@@ -1052,6 +1005,7 @@ class AkilliTahtaKilidi:
         self._son_ayar_mtime = self._ayar_mtime_al()
         self._son_ayar_kontrol_ts = 0.0
         self._temel_ayarlar = dict(self.ayarlar)
+        self._merkez_uzak_veri = {}
         self._sinif_uzak_veri = {}
         self._son_sinif_ota_ts = 0.0
         self._sinif_ota_calisiyor = False
@@ -1063,7 +1017,6 @@ class AkilliTahtaKilidi:
         self.mesai_disi_dogrulama_aktif = False
         self.mesai_disi_kalan_hak = self.ayarlar.get("mesai_disi_max_hak", 3)
         self.mesai_disi_kalan_sn = self.ayarlar.get("mesai_disi_sure_sn", 60)
-
         self._okul_logo_img = None
         self._bolum_logo_img = None
         self._bayrak_kareleri = []
@@ -1071,12 +1024,10 @@ class AkilliTahtaKilidi:
         self._son_bilmece_anahtar = None
         self._aktif_soru = ""
         self._aktif_cevap = ""
-
         self.uyari_pencere = None
         self.uyari_cerceve = None
         self.uyari_baslik_lbl = None
         self.uyari_sayac_lbl = None
-
         self.kayan_pencere = None
         self.kayan_tuval = None
         self.kayan_golge_id = None
@@ -1085,18 +1036,14 @@ class AkilliTahtaKilidi:
         self._aktif_kayan_anahtar = ""
         self._kayan_ilk_gorulme = {}
         self._kayan_x = 0.0
-
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
-
         self.root.protocol("WM_DELETE_WINDOW", self.engelle)
         self._kisayollari_engelle()
         self.root.withdraw()
-
         self._arayuzu_olustur()
         self._kilit_uyari_penceresi_olustur()
         self._kayan_yazi_penceresi_olustur()
-
         # Başlangıç durumu: Eğitim saati dışındaysa yetkili kullanıcı (Etap Yetkili) serbesttir, diğerleri anında kilitlenir!
         simdi = datetime.now()
         if self.manuel_kilit_aktif:
@@ -1108,16 +1055,13 @@ class AkilliTahtaKilidi:
                 kalan_sn = max(0, int((sonraki_dt - simdi).total_seconds())) if sonraki_dt else 9999
                 self._bilmece_guncelle(simdi.date(), slot_idx, kalan_sn)
                 self.kilitle(aciklama=baslik)
-
         self.zaman_kontrol()
         self.odak_koru()
         self.bayrak_animasyon()
         self._kayan_yazi_animasyon()
-
     def _bakim_serbest_mi(self, simdi_dt: datetime) -> bool:
         # Etap Yetkili dahil tüm oturumlarda program çalışır; mesai dışı açılış yalnızca 'etap+pardus!' doğrulamasıyla açılır.
         return False
-
     def _kisayollari_engelle(self):
         engellenecekler = [
             "<Alt-F4>", "<Alt-Tab>", "<Alt-Escape>", "<Escape>",
@@ -1131,10 +1075,8 @@ class AkilliTahtaKilidi:
             engellenecekler.append(f"<Control-F{f_no}>")
         for tus in engellenecekler:
             self.root.bind_all(tus, self.engelle)
-
     def engelle(self, _event=None):
         return "break"
-
     def _logo_yukle(self, yol: str, boyut: int):
         if not os.path.exists(yol):
             return None
@@ -1154,7 +1096,6 @@ class AkilliTahtaKilidi:
             return foto
         except Exception:
             return None
-
     def _bayrak_gif_yukle(self):
         kareler = []
         if not os.path.exists(BAYRAK_GIF_YOLU):
@@ -1177,37 +1118,30 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 break
         return kareler
-
     def _kilit_uyari_penceresi_olustur(self):
         t = self.tema
         w, h = 290, 74
         x = max(12, self.ekran_w - w - 22)
         y = max(12, self.ekran_h - h - 62)
-
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
         pencere.attributes("-topmost", True)
         pencere.protocol("WM_DELETE_WINDOW", self.engelle)
         pencere.configure(bg=t["BG_KART"])
         pencere.geometry(f"{w}x{h}+{x}+{y}")
-
         cerceve = tk.Frame(
             pencere, bg=t["BG_KART"], highlightbackground=t["ALTIN"], highlightthickness=2, padx=14, pady=8
         )
         cerceve.pack(fill="both", expand=True)
-
         baslik = tk.Label(cerceve, text="TAHTA KİLİTLENİYOR", font=("DejaVu Sans", 10, "bold"), fg=t["ALTIN"], bg=t["BG_KART"])
         baslik.pack()
-
         sayac = tk.Label(cerceve, text="20 saniye kaldı", font=("DejaVu Sans", 16, "bold"), fg=t["METIN"], bg=t["BG_KART"])
         sayac.pack(pady=(2, 0))
-
         pencere.withdraw()
         self.uyari_pencere = pencere
         self.uyari_cerceve = cerceve
         self.uyari_baslik_lbl = baslik
         self.uyari_sayac_lbl = sayac
-
     def _uyari_goster(self, baslik: str, kalan_sn: int, renk: str):
         if self.uyari_pencere is None:
             return
@@ -1223,7 +1157,6 @@ class AkilliTahtaKilidi:
             self.uyari_pencere.lift()
         except tk.TclError:
             pass
-
     def _uyari_gizle(self):
         if self.uyari_pencere is None:
             return
@@ -1232,10 +1165,8 @@ class AkilliTahtaKilidi:
                 self.uyari_pencere.withdraw()
         except tk.TclError:
             pass
-
     def _kayan_durum_dosyasi(self) -> str:
         return os.path.join(tempfile.gettempdir(), "akilli_tahta_kayan_durum.json")
-
     def _kayan_ilk_gorulme_yukle(self) -> dict:
         if self._kayan_ilk_gorulme:
             return self._kayan_ilk_gorulme
@@ -1248,14 +1179,12 @@ class AkilliTahtaKilidi:
             except Exception:
                 pass
         return self._kayan_ilk_gorulme
-
     def _kayan_ilk_gorulme_kaydet(self):
         try:
             with open(self._kayan_durum_dosyasi(), "w", encoding="utf-8") as f:
                 json.dump(self._kayan_ilk_gorulme, f)
         except OSError:
             pass
-
     def _kayan_yazi_penceresi_olustur(self):
         h = 68
         y = max(0, self.ekran_h - h)
@@ -1270,7 +1199,6 @@ class AkilliTahtaKilidi:
         pencere.protocol("WM_DELETE_WINDOW", self.engelle)
         pencere.configure(bg="#0B1120")
         pencere.geometry(f"{self.ekran_w}x{h}+0+{y}")
-
         tuval = tk.Canvas(
             pencere,
             width=self.ekran_w,
@@ -1305,7 +1233,6 @@ class AkilliTahtaKilidi:
         self.kayan_golge_id = golge_id
         self.kayan_metin_id = metin_id
         self._kayan_x = float(self.ekran_w + 40)
-
     def _kayan_yazi_durumu_guncelle(self, simdi_dt: datetime = None):
         if self.kayan_pencere is None:
             return
@@ -1320,7 +1247,6 @@ class AkilliTahtaKilidi:
                 ilk_ts = simdi_ts
             if (simdi_ts - float(ilk_ts)) >= sure_sn:
                 metin = ""
-
         try:
             if metin:
                 if anahtar != self._aktif_kayan_anahtar or metin != self._aktif_kayan_metin:
@@ -1332,6 +1258,17 @@ class AkilliTahtaKilidi:
                     self._kayan_x = float(self.ekran_w + 30)
                     self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
                     self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
+                konum = (self.ayarlar.get("kayan_yazi_konum") or "alt").strip().lower()
+                ofset_px = int(self.ayarlar.get("kayan_yazi_ofset_px") or 0)
+                h_band = 68
+                if konum == "ust":
+                    y_pos = 0
+                elif konum == "orta":
+                    y_pos = max(0, (self.ekran_h - h_band) // 2)
+                else:
+                    y_pos = max(0, self.ekran_h - h_band)
+                y_pos = max(0, min(self.ekran_h - h_band, y_pos + ofset_px))
+                self.kayan_pencere.geometry(f"{self.ekran_w}x{h_band}+0+{y_pos}")
                 if not self.kayan_pencere.winfo_viewable():
                     self.kayan_pencere.deiconify()
                 self.kayan_pencere.attributes("-topmost", True)
@@ -1342,7 +1279,6 @@ class AkilliTahtaKilidi:
                     self.kayan_pencere.withdraw()
         except tk.TclError:
             pass
-
     def _kayan_yazi_animasyon(self):
         if self.kayan_pencere is not None and self._aktif_kayan_metin:
             try:
@@ -1357,57 +1293,46 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
         self.root.after(20, self._kayan_yazi_animasyon)
-
     def _arayuzu_olustur(self):
         t = self.tema
         logo_boyut = max(230, min(330, int(min(self.ekran_w, self.ekran_h) * 0.31)))
-
         self._okul_logo_img = self._logo_yukle(OKUL_LOGO_YOLU, logo_boyut)
         self._bolum_logo_img = self._logo_yukle(BOLUM_LOGO_YOLU, logo_boyut)
         self._bayrak_kareleri = self._bayrak_gif_yukle()
-
         self.ust_cerceve = tk.Frame(self.root, bg=t["BG_ANA"])
         self.ust_cerceve.pack(side="top", fill="x", pady=(8, 4))
-
         if self._bayrak_kareleri:
             self.bayrak_etiket = tk.Label(self.ust_cerceve, image=self._bayrak_kareleri[0], bg=t["BG_ANA"], bd=0)
             self.bayrak_etiket.pack(pady=(0, 4))
         else:
             self.bayrak_etiket = tk.Label(self.ust_cerceve, text="", bg=t["BG_ANA"])
             self.bayrak_etiket.pack()
-
         self.okul_baslik_lbl = tk.Label(
             self.ust_cerceve, text=OKUL_ADI, font=("DejaVu Sans", 21, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.okul_baslik_lbl.pack()
-
         self.bolum_baslik_lbl = tk.Label(
             self.ust_cerceve, text=BOLUM_ADI, font=("DejaVu Sans", 14, "bold"), fg=t["VURGU"], bg=t["BG_ANA"]
         )
         self.bolum_baslik_lbl.pack(pady=(2, 0))
-
         self.orta_cerceve = tk.Frame(self.root, bg=t["BG_ANA"])
         self.orta_cerceve.pack(expand=True, fill="both", padx=34, pady=2)
         self.orta_cerceve.columnconfigure(0, weight=1, uniform="logo_sutun")
         self.orta_cerceve.columnconfigure(1, weight=2)
         self.orta_cerceve.columnconfigure(2, weight=1, uniform="logo_sutun")
         self.orta_cerceve.rowconfigure(0, weight=1)
-
         # SOL SÜTUN: OKUL LOGOSU
         self.sol_panel = tk.Frame(self.orta_cerceve, bg=t["BG_ANA"])
         self.sol_panel.grid(row=0, column=0, sticky="nsew", padx=(6, 12))
         self.sol_ic = tk.Frame(self.sol_panel, bg=t["BG_ANA"])
         self.sol_ic.place(relx=0.5, rely=0.5, anchor="center")
-
         self.sol_logo_lbl = tk.Label(self.sol_ic, image=self._okul_logo_img, bg=t["BG_ANA"], bd=0)
         if self._okul_logo_img:
             self.sol_logo_lbl.pack()
-
         self.sol_yazi_lbl = tk.Label(
             self.sol_ic, text="Beyoğlu / Ayşe Ege MTAL", font=("DejaVu Sans", 14, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.sol_yazi_lbl.pack(pady=(10, 0))
-
         # ORTA SÜTUN: SAAT, GERİ SAYIM VE YÖNETİCİ GİRİŞİ
         self.merkez_panel = tk.Frame(self.orta_cerceve, bg=t["BG_ANA"])
         self.merkez_panel.grid(row=0, column=1, sticky="nsew", padx=8)
@@ -1415,7 +1340,6 @@ class AkilliTahtaKilidi:
             self.merkez_panel, bg=t["BG_KART"], highlightbackground=t["KENAR"], highlightthickness=1, padx=34, pady=20
         )
         self.merkez_ic.place(relx=0.5, rely=0.5, anchor="center")
-
         self.durum_rozet = tk.Label(
             self.merkez_ic,
             text="TENEFFÜS ARASI — TAHTA KİLİTLİ",
@@ -1426,12 +1350,10 @@ class AkilliTahtaKilidi:
             pady=5,
         )
         self.durum_rozet.pack(pady=(0, 10))
-
         self.saat_etiket = tk.Label(
             self.merkez_ic, text="00:00:00", font=("DejaVu Sans", 46, "bold"), fg=t["METIN"], bg=t["BG_KART"]
         )
         self.saat_etiket.pack()
-
         self.kalan_etiket = tk.Label(
             self.merkez_ic,
             text="Ders saatinde kilit otomatik olarak açılacaktır.",
@@ -1440,10 +1362,8 @@ class AkilliTahtaKilidi:
             bg=t["BG_KART"],
         )
         self.kalan_etiket.pack(pady=(4, 14))
-
         self.ayirici = tk.Frame(self.merkez_ic, bg=t["KENAR"], height=1)
         self.ayirici.pack(fill="x", pady=(0, 12))
-
         self.sifre_baslik_lbl = tk.Label(
             self.merkez_ic,
             text="Yönetici Şifresi ile Kilit Açma / Ayarlar",
@@ -1452,10 +1372,8 @@ class AkilliTahtaKilidi:
             bg=t["BG_KART"],
         )
         self.sifre_baslik_lbl.pack(pady=(0, 8))
-
         self.giris_satir = tk.Frame(self.merkez_ic, bg=t["BG_KART"])
         self.giris_satir.pack(pady=(0, 6))
-
         self.sifre_var = tk.StringVar()
         self.sifre_giris = tk.Entry(
             self.giris_satir,
@@ -1472,7 +1390,6 @@ class AkilliTahtaKilidi:
         self.sifre_giris.pack(side="left", ipady=7, padx=(0, 8))
         self.sifre_giris.bind("<Return>", lambda _e: self.sifre_ile_ac())
         self.sifre_giris.bind("<KP_Enter>", lambda _e: self.sifre_ile_ac())
-
         self.ac_btn = tk.Button(
             self.giris_satir,
             text="Kilidi Aç",
@@ -1488,7 +1405,6 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         self.ac_btn.pack(side="left", padx=(0, 6))
-
         self.yonetici_btn = tk.Button(
             self.giris_satir,
             text="Yönetici Paneli",
@@ -1504,7 +1420,6 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         self.yonetici_btn.pack(side="left")
-
         self.klavye_btn = tk.Button(
             self.merkez_ic,
             text="Ekran Klavyesini Göster",
@@ -1520,7 +1435,6 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         self.klavye_btn.pack(pady=(4, 4))
-
         self.sinif_tanimla_btn = tk.Button(
             self.merkez_ic,
             text="Sınıf Adı Tanımla (Öğle Arası)",
@@ -1535,39 +1449,31 @@ class AkilliTahtaKilidi:
             pady=6,
             cursor="hand2",
         )
-
         self.hata_etiket = tk.Label(
             self.merkez_ic, text="", font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_KART"]
         )
         self.hata_etiket.pack(pady=(2, 0))
-
         self.klavye_cerceve = tk.Frame(self.merkez_ic, bg=t["BG_KART"])
         self._ekran_klavyesi_olustur()
-
         # SAĞ SÜTUN: BÖLÜM LOGOSU
         self.sag_panel = tk.Frame(self.orta_cerceve, bg=t["BG_ANA"])
         self.sag_panel.grid(row=0, column=2, sticky="nsew", padx=(12, 6))
         self.sag_ic = tk.Frame(self.sag_panel, bg=t["BG_ANA"])
         self.sag_ic.place(relx=0.5, rely=0.5, anchor="center")
-
         self.sag_logo_lbl = tk.Label(self.sag_ic, image=self._bolum_logo_img, bg=t["BG_ANA"], bd=0)
         if self._bolum_logo_img:
             self.sag_logo_lbl.pack()
-
         self.sag_yazi_lbl = tk.Label(
             self.sag_ic, text="Bilişim Teknolojileri Alanı", font=("DejaVu Sans", 14, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.sag_yazi_lbl.pack(pady=(10, 0))
-
         # ALT BÖLÜM: ZEKA BİLMECESİ + MEB GÜN/SÖZ BANDI + © 2026 TELİF
         self.alt_cerceve = tk.Frame(self.root, bg=t["BG_ANA"])
         self.alt_cerceve.pack(side="bottom", fill="x", padx=54, pady=(2, 12))
-
         self.bilmece_kart = tk.Frame(
             self.alt_cerceve, bg=t["BG_BILMECE"], highlightbackground=t["KENAR"], highlightthickness=1, padx=22, pady=10
         )
         self.bilmece_kart.pack(fill="x", pady=(0, 8))
-
         self.bilmece_soru_etiket = tk.Label(
             self.bilmece_kart,
             text="",
@@ -1578,7 +1484,6 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         self.bilmece_soru_etiket.pack()
-
         self.bilmece_cevap_etiket = tk.Label(
             self.bilmece_kart,
             text="",
@@ -1589,12 +1494,10 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         self.bilmece_cevap_etiket.pack(pady=(4, 0))
-
         self.soz_kart = tk.Frame(
             self.alt_cerceve, bg=t["BG_SOZ"], highlightbackground=t["KENAR"], highlightthickness=1, padx=20, pady=8
         )
         self.soz_kart.pack(fill="x", pady=(0, 8))
-
         self.gun_baslik_etiket = tk.Label(
             self.soz_kart, text="", font=("DejaVu Sans", 11, "bold"), fg=t["KIRMIZI"], bg=t["BG_SOZ"]
         )
@@ -1608,9 +1511,7 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         self.gun_mesaj_etiket.pack()
-
         self._gunun_mesajini_guncelle(self.son_tarih)
-
         self.duyuru_kart = tk.Frame(
             self.alt_cerceve, bg=t["BG_KART"], highlightbackground=t["ALTIN"], highlightthickness=2, padx=24, pady=10
         )
@@ -1624,14 +1525,11 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         self.duyuru_etiket.pack()
-
         self.telif_lbl = tk.Label(
             self.alt_cerceve, text=TELIF_METNI, font=("DejaVu Sans", 11, "bold"), fg=t["ALT_METIN"], bg=t["BG_ANA"]
         )
         self.telif_lbl.pack()
-
         self._duyuru_gorunumunu_guncelle()
-
         self.acilis_uyari_kart = tk.Frame(
             self.root, bg=t["BG_KART"], highlightbackground=t["YESIL"], highlightthickness=2, padx=16, pady=8
         )
@@ -1643,13 +1541,11 @@ class AkilliTahtaKilidi:
             self.acilis_uyari_kart, text="20 saniye kaldı", font=("DejaVu Sans", 15, "bold"), fg=t["METIN"], bg=t["BG_KART"]
         )
         self.acilis_uyari_sayac.pack()
-
     def temayi_uygula(self, tema_adi: str):
         if tema_adi not in TEMALAR:
             return
         self.tema = TEMALAR[tema_adi]
         t = self.tema
-
         self.root.configure(bg=t["BG_ANA"])
         for w in (
             self.ust_cerceve, self.bayrak_etiket, self.okul_baslik_lbl, self.bolum_baslik_lbl,
@@ -1658,13 +1554,11 @@ class AkilliTahtaKilidi:
             self.alt_cerceve, self.telif_lbl,
         ):
             w.configure(bg=t["BG_ANA"])
-
         self.okul_baslik_lbl.configure(fg=t["METIN"])
         self.bolum_baslik_lbl.configure(fg=t["VURGU"])
         self.sol_yazi_lbl.configure(fg=t["METIN"])
         self.sag_yazi_lbl.configure(fg=t["METIN"])
         self.telif_lbl.configure(fg=t["ALT_METIN"])
-
         self.merkez_ic.configure(bg=t["BG_KART"], highlightbackground=t["KENAR"])
         self.durum_rozet.configure(bg=t["KIRMIZI"])
         self.saat_etiket.configure(bg=t["BG_KART"], fg=t["METIN"])
@@ -1682,41 +1576,32 @@ class AkilliTahtaKilidi:
             satir_f.configure(bg=t["BG_KART"])
             for btn in satir_f.winfo_children():
                 btn.configure(bg=t["BG_GIRIS"], fg=t["METIN"], activebackground=t["VURGU"])
-
         self.bilmece_kart.configure(bg=t["BG_BILMECE"], highlightbackground=t["KENAR"])
         self.bilmece_soru_etiket.configure(bg=t["BG_BILMECE"], fg=t["METIN"])
         self.bilmece_cevap_etiket.configure(bg=t["BG_BILMECE"])
-
         self.soz_kart.configure(bg=t["BG_SOZ"], highlightbackground=t["KENAR"])
         self.gun_baslik_etiket.configure(bg=t["BG_SOZ"])
         self.gun_mesaj_etiket.configure(bg=t["BG_SOZ"], fg=t["METIN"])
-
         self.duyuru_kart.configure(bg=t["BG_KART"], highlightbackground=t["ALTIN"])
         self.duyuru_etiket.configure(bg=t["BG_KART"], fg=t["ALTIN"])
-
         self.acilis_uyari_kart.configure(bg=t["BG_KART"], highlightbackground=t["YESIL"])
         self.acilis_uyari_baslik.configure(bg=t["BG_KART"], fg=t["YESIL"])
         self.acilis_uyari_sayac.configure(bg=t["BG_KART"], fg=t["METIN"])
-
     # ==========================================================================
     # KAPSAMLI YÖNETİCİ AYAR PANELİ (SEKMELİ)
     # ==========================================================================
-
     def yonetici_paneli_ac(self):
         girilen = self.sifre_var.get()
         if not yonetici_sifresi_dogru_mu(girilen, self.ayarlar):
             self.sifre_var.set("")
             self.hata_etiket.config(text="Yönetici paneli için doğru yönetici şifresini girin!")
             return
-
         dogrulanan_sifre = girilen
         self.sifre_var.set("")
         self.hata_etiket.config(text="")
-
         if self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists():
             self.yonetici_pencere.lift()
             return
-
         t = self.tema
         # Kilit ekranının (overrideredirect) üzerinde kesin görünmesi için pencere içi katman
         pw = max(920, min(self.ekran_w - 24, int(self.ekran_w * 0.94)))
@@ -1725,7 +1610,6 @@ class AkilliTahtaKilidi:
         katman.place(relx=0, rely=0, relwidth=1, relheight=1)
         katman.lift()
         self.yonetici_pencere = katman
-
         win = tk.Frame(
             katman,
             bg=t["BG_ANA"],
@@ -1733,7 +1617,6 @@ class AkilliTahtaKilidi:
             highlightthickness=2,
         )
         win.place(relx=0.5, rely=0.5, anchor="center", width=pw, height=ph)
-
         def paneli_kapat():
             try:
                 katman.destroy()
@@ -1743,7 +1626,6 @@ class AkilliTahtaKilidi:
             if self.kilitli:
                 self._en_uste_zorla()
                 self._global_yakala()
-
         # ÜST BAŞLIK
         ust_bar = tk.Frame(win, bg=t["BG_ANA"])
         ust_bar.pack(side="top", fill="x", padx=22, pady=(14, 6))
@@ -1761,44 +1643,32 @@ class AkilliTahtaKilidi:
             fg=t["YESIL"],
             bg=t["BG_ANA"],
         ).pack(side="right", pady=(4, 0))
-
         # SEKME BUTONLARI
         sekme_bar = tk.Frame(win, bg=t["BG_ANA"])
         sekme_bar.pack(side="top", fill="x", padx=22, pady=(0, 8))
-
         # ALT BUTON ÇUBUĞU (Her zaman görünür kalması için içerikten önce side="bottom" ile sabitlenir)
         alt_bar = tk.Frame(win, bg=t["BG_ANA"])
         alt_bar.pack(side="bottom", fill="x", padx=22, pady=(6, 14))
-
         durum_lbl = tk.Label(alt_bar, text="", font=("DejaVu Sans", 12, "bold"), fg=t["YESIL"], bg=t["BG_ANA"])
         durum_lbl.pack(pady=(0, 8))
-
         btn_satir = tk.Frame(alt_bar, bg=t["BG_ANA"])
         btn_satir.pack()
-
         # ORTA KAYDIRILABİLİR İÇERİK ALANI
         dis_cerceve = tk.Frame(win, bg=t["BG_KART"], highlightbackground=t["KENAR"], highlightthickness=1)
         dis_cerceve.pack(side="top", fill="both", expand=True, padx=22, pady=(0, 4))
-
         tuval = tk.Canvas(dis_cerceve, bg=t["BG_KART"], highlightthickness=0, bd=0)
         kaydirma = tk.Scrollbar(dis_cerceve, orient="vertical", command=tuval.yview, width=18)
         tuval.configure(yscrollcommand=kaydirma.set)
-
         kaydirma.pack(side="right", fill="y")
         tuval.pack(side="left", fill="both", expand=True)
-
         icerik_alani = tk.Frame(tuval, bg=t["BG_KART"], padx=24, pady=18)
         tuval_pencere = tuval.create_window((0, 0), window=icerik_alani, anchor="nw")
-
         def _kaydirma_guncelle(_event=None):
             tuval.configure(scrollregion=tuval.bbox("all"))
-
         def _genislik_guncelle(event):
             tuval.itemconfig(tuval_pencere, width=event.width)
-
         icerik_alani.bind("<Configure>", _kaydirma_guncelle)
         tuval.bind("<Configure>", _genislik_guncelle)
-
         def _fare_tekerlegi(event):
             if event.num == 4:
                 tuval.yview_scroll(-2, "units")
@@ -1806,10 +1676,8 @@ class AkilliTahtaKilidi:
                 tuval.yview_scroll(2, "units")
             elif getattr(event, "delta", 0):
                 tuval.yview_scroll(int(-1 * (event.delta / 120)), "units")
-
         for olay in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             tuval.bind_all(olay, _fare_tekerlegi)
-
         def _kapat_temizle():
             for olay in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
                 try:
@@ -1817,12 +1685,9 @@ class AkilliTahtaKilidi:
                 except tk.TclError:
                     pass
             paneli_kapat()
-
         # Frame katmanında WM_DELETE_WINDOW gerekmez
-
         sekme_cerceveleri = {}
         sekme_butonlari = {}
-
         def sekme_sec(ad):
             for k, f in sekme_cerceveleri.items():
                 f.pack_forget()
@@ -1830,7 +1695,6 @@ class AkilliTahtaKilidi:
             sekme_cerceveleri[ad].pack(fill="both", expand=True)
             sekme_butonlari[ad].config(bg=t["VURGU"], fg=t["BG_ANA"])
             tuval.yview_moveto(0.0)
-
         for ad in ("1. Ders & Açılış/Kapanış", "2. Kullanıcı Yetkileri", "3. Duyuru, Güncelleme & Şifre"):
             btn = tk.Button(
                 sekme_bar,
@@ -1847,18 +1711,14 @@ class AkilliTahtaKilidi:
             btn.pack(side="left", padx=(0, 8))
             sekme_butonlari[ad] = btn
             sekme_cerceveleri[ad] = tk.Frame(icerik_alani, bg=t["BG_KART"])
-
         # --- SEKME 1: DERS & AÇILIŞ/KAPANIŞ (GENİŞ İKİ SÜTUNLU DÜZEN) ---
         s1 = sekme_cerceveleri["1. Ders & Açılış/Kapanış"]
         s1.columnconfigure(0, weight=3)
         s1.columnconfigure(1, weight=2)
-
         s1_sol = tk.Frame(s1, bg=t["BG_KART"])
         s1_sol.grid(row=0, column=0, sticky="nsew", padx=(0, 24))
-
         s1_sag = tk.Frame(s1, bg=t["BG_KART"])
         s1_sag.grid(row=0, column=1, sticky="nsew", padx=(12, 0))
-
         tk.Label(
             s1_sol,
             text="Ders Saatleri (Teneffüsler otomatik hesaplanır)",
@@ -1866,18 +1726,15 @@ class AkilliTahtaKilidi:
             fg=t["VURGU"],
             bg=t["BG_KART"],
         ).pack(anchor="w", pady=(0, 8))
-
         bas_hdr = tk.Frame(s1_sol, bg=t["BG_KART"])
         bas_hdr.pack(fill="x", pady=(0, 4))
         for m, w_col in (("Başlangıç", 11), ("Bitiş", 11), ("Ders Adı", 24)):
             tk.Label(
                 bas_hdr, text=m, width=w_col, font=("DejaVu Sans", 11, "bold"), fg=t["ALT_METIN"], bg=t["BG_KART"]
             ).pack(side="left", padx=5)
-
         satir_alan = tk.Frame(s1_sol, bg=t["BG_KART"])
         satir_alan.pack(fill="x")
         ders_girdileri = []
-
         def satir_ekle(bas="", bit="", ad=""):
             sf = tk.Frame(satir_alan, bg=t["BG_KART"])
             sf.pack(fill="x", pady=3)
@@ -1900,10 +1757,8 @@ class AkilliTahtaKilidi:
             ebit.pack(side="left", padx=5, ipady=4)
             ead.pack(side="left", padx=5, ipady=4)
             ders_girdileri.append((sf, eb, ebit, ead))
-
         for db, dbit, dad in self.ayarlar["ders_araliklari"]:
             satir_ekle(db, dbit, dad)
-
         sbtn = tk.Frame(s1_sol, bg=t["BG_KART"])
         sbtn.pack(anchor="w", pady=(10, 4))
         tk.Button(
@@ -1914,7 +1769,6 @@ class AkilliTahtaKilidi:
             sbtn, text="- Son Satırı Sil", command=lambda: ders_girdileri.pop()[0].destroy() if len(ders_girdileri) > 1 else None,
             font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_GIRIS"], relief="flat", padx=14, pady=6, cursor="hand2"
         ).pack(side="left")
-
         # Sağ sütun: Açılış, Kapanış ve Genel Zaman Ayarları
         tk.Label(
             s1_sag,
@@ -1923,14 +1777,12 @@ class AkilliTahtaKilidi:
             fg=t["VURGU"],
             bg=t["BG_KART"],
         ).pack(anchor="w", pady=(0, 10))
-
         sabah_izni_var = tk.StringVar(value=self.ayarlar.get("sabah_acilis_izni", "08:25"))
         oto_ac_aktif_var = tk.BooleanVar(value=self.ayarlar.get("otomatik_acilis_aktif", False))
         oto_ac_saat_var = tk.StringVar(value=self.ayarlar.get("otomatik_acilis_saati", "08:29"))
         kapanma_var = tk.StringVar(value=self.ayarlar.get("cikis_kapatma_saati", "17:30"))
         uyari_var = tk.StringVar(value=str(self.ayarlar.get("uyari_saniye", 20)))
         hafta_var = tk.BooleanVar(value=self.ayarlar.get("hafta_sonu_kilitli", False))
-
         def alan_satir(parent, etiket, var):
             f = tk.Frame(parent, bg=t["BG_KART"])
             f.pack(fill="x", pady=6)
@@ -1939,14 +1791,11 @@ class AkilliTahtaKilidi:
                 f, textvariable=var, width=10, font=("DejaVu Sans", 12, "bold"), bg=t["BG_GIRIS"],
                 fg=t["METIN"], insertbackground=t["METIN"], relief="flat", justify="center"
             ).pack(side="right", ipady=5)
-
         alan_satir(s1_sag, "Sabah Kullanım Başlangıcı:", sabah_izni_var)
         alan_satir(s1_sag, "Otomatik Kapanma Saati:", kapanma_var)
         alan_satir(s1_sag, "Geri Sayım Uyarısı (sn):", uyari_var)
         alan_satir(s1_sag, "Otomatik Tahta Açılışı (RTC):", oto_ac_saat_var)
-
         tk.Frame(s1_sag, bg=t["KENAR"], height=1).pack(fill="x", pady=12)
-
         tk.Checkbutton(
             s1_sag,
             text="Sabah otomatik tahta açılışı aktif (BIOS RTC)",
@@ -1960,7 +1809,6 @@ class AkilliTahtaKilidi:
             wraplength=max(320, int(pw * 0.34)),
             justify="left",
         ).pack(anchor="w", pady=4)
-
         tk.Checkbutton(
             s1_sag,
             text="Hafta sonları kilit aktif olsun (Kapalıysa hafta sonu kilitsiz)",
@@ -1974,34 +1822,26 @@ class AkilliTahtaKilidi:
             wraplength=max(320, int(pw * 0.34)),
             justify="left",
         ).pack(anchor="w", pady=4)
-
         # --- SEKME 2: KULLANICI YETKİLERİ ---
         s2 = sekme_cerceveleri["2. Kullanıcı Yetkileri"]
         tk.Label(s2, text="Oturum ve Bakım Yetkilendirme", font=("DejaVu Sans", 14, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w", pady=(0, 12))
-
         tk.Label(s2, text="Yetkili / Bakım Kullanıcıları (Virgülle ayırın):", font=("DejaVu Sans", 12, "bold"), fg=t["METIN"], bg=t["BG_KART"]).pack(anchor="w")
         tk.Label(s2, text="Bu oturumlar akşam, sabah erken saatte ve hafta sonu bakım için tahtayı kilitsiz ve kapanmadan kullanabilir.", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"], wraplength=max(700, pw - 140), justify="left").pack(anchor="w", pady=(2, 6))
         yetkili_var = tk.StringVar(value=", ".join(self.ayarlar.get("yetkili_kullanicilar", ["etapadmin", "root"])))
         tk.Entry(s2, textvariable=yetkili_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=8, pady=(0, 18))
-
         tk.Label(s2, text="Ders Saatlerinde İzinli Kullanıcılar (Virgülle ayırın veya * yazın):", font=("DejaVu Sans", 12, "bold"), fg=t["METIN"], bg=t["BG_KART"]).pack(anchor="w")
         tk.Label(s2, text="* yazarsanız eğitim saatlerinde (08:25–17:30) tüm kullanıcı oturumları tahtayı açabilir. Sadece belirli oturumlar için kullanıcı adlarını yazın (örn: etapadmin, ogretmen, ogrenci).", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"], wraplength=max(700, pw - 140), justify="left").pack(anchor="w", pady=(2, 6))
         egitim_kul_var = tk.StringVar(value=", ".join(self.ayarlar.get("egitim_kullanicilari", ["*"])))
         tk.Entry(s2, textvariable=egitim_kul_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=8, pady=(0, 18))
-
         tk.Label(s2, text=f"Şu anki aktif oturum kullanıcı adı: {self.aktif_kullanici}", font=("DejaVu Sans", 11, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w", pady=(8, 0))
-
         # --- SEKME 3: DUYURU, GÜNCELLEME, TEMA & ŞİFRE ---
         s3 = sekme_cerceveleri["3. Duyuru, Güncelleme & Şifre"]
-
         tk.Label(s3, text="Sınıf / Tahta Adı (Örn: 10A, 11B, BTA2 — Sadece yönetici şifresiyle değiştirilebilir):", font=("DejaVu Sans", 12, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w")
         sinif_adi_var = tk.StringVar(value=self._temel_ayarlar.get("sinif_adi", ""))
         tk.Entry(s3, textvariable=sinif_adi_var, width=28, font=("DejaVu Sans", 12, "bold"), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(anchor="w", ipady=6, pady=(4, 12))
-
         tk.Label(s3, text="Kilit Ekranı Duyurusu (Bilmecenin üzerinde görünür; bitiş saati için '[2026-12-04 14:25] Metin' yazabilirsiniz):", font=("DejaVu Sans", 11, "bold"), fg=t["ALTIN"], bg=t["BG_KART"]).pack(anchor="w")
         duyuru_var = tk.StringVar(value=self.ayarlar.get("duyuru", ""))
         tk.Entry(s3, textvariable=duyuru_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=7, pady=(4, 8))
-
         duyuru_zaman_f = tk.Frame(s3, bg=t["BG_KART"])
         duyuru_zaman_f.pack(fill="x", pady=(0, 12))
         duyuru_bas_var = tk.StringVar(value=self.ayarlar.get("duyuru_baslangic", ""))
@@ -2010,11 +1850,9 @@ class AkilliTahtaKilidi:
         tk.Entry(duyuru_zaman_f, textvariable=duyuru_bas_var, width=18, font=("DejaVu Sans", 10), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", justify="center").pack(side="left", padx=(6, 18), ipady=4)
         tk.Label(duyuru_zaman_f, text="Bitiş (YYYY-AA-GG SS:DD):", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"]).pack(side="left")
         tk.Entry(duyuru_zaman_f, textvariable=duyuru_bit_var, width=18, font=("DejaVu Sans", 10), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat", justify="center").pack(side="left", padx=(6, 0), ipady=4)
-
         tk.Label(s3, text="Uzaktan Güncelleme Adresi (GitHub Raw Klasör URL):", font=("DejaVu Sans", 12, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w")
         guncelleme_url_var = tk.StringVar(value=self.ayarlar.get("guncelleme_url", ""))
         tk.Entry(s3, textvariable=guncelleme_url_var, font=("DejaVu Sans", 11), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=7, pady=(4, 14))
-
         tk.Frame(s3, bg=t["KENAR"], height=1).pack(fill="x", pady=8)
         tk.Label(s3, text="Görünüm Teması", font=("DejaVu Sans", 13, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w", pady=(4, 8))
         tema_var = tk.StringVar(value=self.ayarlar.get("tema", "Obsidyen Koyu"))
@@ -2025,25 +1863,18 @@ class AkilliTahtaKilidi:
                 tema_f, text=t_ad, variable=tema_var, value=t_ad, font=("DejaVu Sans", 12, "bold"),
                 fg=t["METIN"], bg=t["BG_KART"], selectcolor=t["BG_GIRIS"], activebackground=t["BG_KART"], activeforeground=t["METIN"]
             ).pack(side="left", padx=(0, 20))
-
         tk.Frame(s3, bg=t["KENAR"], height=1).pack(fill="x", pady=8)
         tk.Label(s3, text="Yönetici Şifresini Değiştir (İsteğe Bağlı)", font=("DejaVu Sans", 13, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w", pady=(4, 8))
-
         sifre_grid = tk.Frame(s3, bg=t["BG_KART"])
         sifre_grid.pack(anchor="w", pady=(0, 6))
-
         tk.Label(sifre_grid, text="Yeni Yönetici Şifresi:", font=("DejaVu Sans", 11), fg=t["METIN"], bg=t["BG_KART"]).grid(row=0, column=0, sticky="w", padx=(0, 18), pady=4)
         yeni_sifre_var = tk.StringVar()
         tk.Entry(sifre_grid, textvariable=yeni_sifre_var, show="•", width=28, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").grid(row=1, column=0, sticky="w", padx=(0, 18), ipady=6)
-
         tk.Label(sifre_grid, text="Yeni Şifre (Tekrar):", font=("DejaVu Sans", 11), fg=t["METIN"], bg=t["BG_KART"]).grid(row=0, column=1, sticky="w", pady=4)
         yeni_sifre2_var = tk.StringVar()
         tk.Entry(sifre_grid, textvariable=yeni_sifre2_var, show="•", width=28, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").grid(row=1, column=1, sticky="w", ipady=6)
-
         tk.Label(s3, text="Şifre değiştiğinde kilit açma, yönetici paneli, masaüstü ikonu ve program kaldırma şifresi otomatik güncellenir.", font=("DejaVu Sans", 10), fg=t["ALT_METIN"], bg=t["BG_KART"]).pack(anchor="w", pady=(6, 0))
-
         sekme_sec("1. Ders & Açılış/Kapanış")
-
         def kaydet_ve_uygula():
             nonlocal dogrulanan_sifre
             yeni_dersler = []
@@ -2060,12 +1891,9 @@ class AkilliTahtaKilidi:
                     durum_lbl.config(text=f"Başlangıç bitişten küçük olmalı: {v1} - {v2}", fg="#FCA5A5")
                     return
                 yeni_dersler.append([v1, v2, vad or f"{len(yeni_dersler)+1}. Ders"])
-
             if not yeni_dersler:
                 durum_lbl.config(text="En az 1 geçerli ders saati tanımlanmalıdır.", fg="#FCA5A5")
-                return
             yeni_dersler.sort(key=lambda x: parse_saat(x[0]))
-
             for ad_alan, deger_str in (
                 ("Sabah kullanım başlangıcı", sabah_izni_var.get().strip()),
                 ("Otomatik açılış saati", oto_ac_saat_var.get().strip()),
@@ -2077,15 +1905,12 @@ class AkilliTahtaKilidi:
                     except ValueError:
                         durum_lbl.config(text=f"{ad_alan} HH:MM biçiminde olmalıdır.", fg="#FCA5A5")
                         return
-
             try:
                 uy_sn = int(uyari_var.get().strip())
                 if not (5 <= uy_sn <= 120):
                     raise ValueError()
             except ValueError:
                 durum_lbl.config(text="Geri sayım uyarısı 5–120 saniye arasında olmalıdır.", fg="#FCA5A5")
-                return
-
             yeni_hash = self.ayarlar["yonetici_sifre_hash"]
             p1, p2 = yeni_sifre_var.get().strip(), yeni_sifre2_var.get().strip()
             if p1 or p2:
@@ -2096,7 +1921,6 @@ class AkilliTahtaKilidi:
                     durum_lbl.config(text="Girilen yeni şifreler uyuşmuyor!", fg="#FCA5A5")
                     return
                 yeni_hash = sifre_ozetle(p1)
-
             yeni_ayar = {
                 "yonetici_sifre_hash": yeni_hash,
                 "etap_yetkili_sifre_hash": self.ayarlar.get("etap_yetkili_sifre_hash", VARSAYILAN_ETAP_YETKILI_HASH),
@@ -2119,14 +1943,13 @@ class AkilliTahtaKilidi:
                 "form_url": self._temel_ayarlar.get("form_url", VARSAYILAN_AYARLAR["form_url"]),
                 "ders_araliklari": yeni_dersler,
             }
-
             ok, msj = ayarlari_kaydet(yeni_ayar, dogrulanan_sifre)
             if ok:
                 if p1:
                     dogrulanan_sifre = p1
                 yerel_sinif_adi_kaydet(yeni_ayar.get("sinif_adi", ""))
                 self._temel_ayarlar = dict(yeni_ayar)
-                self.ayarlar = sinif_kurallari_uygula(self._temel_ayarlar, self._sinif_uzak_veri)
+                self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
                 self.temayi_uygula(self.ayarlar["tema"])
                 self._duyuru_gorunumunu_guncelle()
                 self._sinif_buton_durumu_guncelle(datetime.now())
@@ -2136,7 +1959,6 @@ class AkilliTahtaKilidi:
                 durum_lbl.config(text=msj, fg=self.tema["YESIL"])
             else:
                 durum_lbl.config(text=msj, fg="#FCA5A5")
-
         tk.Button(
             btn_satir, text="Kaydet ve Uygula", command=kaydet_ve_uygula,
             font=("DejaVu Sans", 13, "bold"), fg="#05070D", bg=t["VURGU"],
@@ -2147,11 +1969,9 @@ class AkilliTahtaKilidi:
             font=("DejaVu Sans", 13, "bold"), fg=t["METIN"], bg=t["BG_GIRIS"],
             relief="flat", padx=28, pady=10, cursor="hand2"
         ).pack(side="left", padx=10)
-
     # ==========================================================================
     # KİLİT, BİLMECE, SES, KLAVYE VE ZAMAN YÖNETİMİ
     # ==========================================================================
-
     def _sinif_buton_durumu_guncelle(self, simdi_dt: datetime):
         if sinif_giris_penceresi_aktif_mi(simdi_dt, self._temel_ayarlar):
             if not self.sinif_tanimla_btn.winfo_ismapped():
@@ -2159,7 +1979,6 @@ class AkilliTahtaKilidi:
         else:
             if self.sinif_tanimla_btn.winfo_ismapped():
                 self.sinif_tanimla_btn.pack_forget()
-
     def sinif_adi_tanimla_ac(self):
         simdi = datetime.now()
         if not sinif_giris_penceresi_aktif_mi(simdi, self._temel_ayarlar):
@@ -2168,14 +1987,12 @@ class AkilliTahtaKilidi:
         if self.sinif_giris_pencere is not None and self.sinif_giris_pencere.winfo_exists():
             self.sinif_giris_pencere.lift()
             return
-
         t = self.tema
         # Ana kilit penceresinin üzerinde tam ekran ayrı bir katman (X11 odak ve dokunmatik sorunsuz)
         katman = tk.Frame(self.root, bg=t["BG_ANA"])
         katman.place(relx=0, rely=0, relwidth=1, relheight=1)
         katman.lift()
         self.sinif_giris_pencere = katman
-
         def kapat():
             try:
                 katman.destroy()
@@ -2185,7 +2002,6 @@ class AkilliTahtaKilidi:
             if self.kilitli:
                 self._en_uste_zorla()
                 self._global_yakala()
-
         kart = tk.Frame(
             katman,
             bg=t["BG_KART"],
@@ -2195,7 +2011,6 @@ class AkilliTahtaKilidi:
             pady=28,
         )
         kart.place(relx=0.5, rely=0.5, anchor="center")
-
         baslik_lbl = tk.Label(
             kart,
             text="SINIF ADI TANIMLAMA",
@@ -2204,7 +2019,6 @@ class AkilliTahtaKilidi:
             bg=t["BG_KART"],
         )
         baslik_lbl.pack(pady=(0, 6))
-
         aciklama_lbl = tk.Label(
             kart,
             text="Devam etmek için sınıf tanımlama şifresini girin.",
@@ -2213,11 +2027,9 @@ class AkilliTahtaKilidi:
             bg=t["BG_KART"],
         )
         aciklama_lbl.pack(pady=(0, 14))
-
         # AŞAMA 1: ŞİFRE ALANI
         sifre_alani = tk.Frame(kart, bg=t["BG_KART"])
         sifre_alani.pack(fill="x")
-
         tk.Label(
             sifre_alani,
             text="Şifre:",
@@ -2225,7 +2037,6 @@ class AkilliTahtaKilidi:
             fg=t["METIN"],
             bg=t["BG_KART"],
         ).pack(anchor="w")
-
         sifre_v = tk.StringVar()
         sifre_e = tk.Entry(
             sifre_alani,
@@ -2240,7 +2051,6 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         sifre_e.pack(ipady=8, pady=(4, 12))
-
         # AŞAMA 2: SINIF ADI ALANI (şifre doğrulanınca açılır)
         sinif_alani = tk.Frame(kart, bg=t["BG_KART"])
         tk.Label(
@@ -2250,7 +2060,6 @@ class AkilliTahtaKilidi:
             fg=t["YESIL"],
             bg=t["BG_KART"],
         ).pack(anchor="w")
-
         sinif_v = tk.StringVar()
         sinif_e = tk.Entry(
             sinif_alani,
@@ -2264,7 +2073,6 @@ class AkilliTahtaKilidi:
             justify="center",
         )
         sinif_e.pack(ipady=8, pady=(4, 12))
-
         # AŞAMA 3: ONAY ALANI (kayıt öncesi son kontrol)
         onay_alani = tk.Frame(kart, bg=t["BG_KART"])
         onay_mesaj_lbl = tk.Label(
@@ -2278,22 +2086,17 @@ class AkilliTahtaKilidi:
         onay_mesaj_lbl.pack(pady=(6, 16))
         onay_btn_f = tk.Frame(onay_alani, bg=t["BG_KART"])
         onay_btn_f.pack()
-
         durum_l = tk.Label(kart, text="", font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_KART"])
         durum_l.pack(pady=(0, 10))
-
         aktif_alan = {"entry": sifre_e, "var": sifre_v}
         dogrulandi = {"ok": False}
         buyuk_harf = {"val": False}
         bekleyen_sinif = {"val": ""}
-
         def _tr_buyuk(ch: str) -> str:
             ozel = {"i": "İ", "ı": "I", "ğ": "Ğ", "ü": "Ü", "ş": "Ş", "ö": "Ö", "ç": "Ç"}
             return ozel.get(ch, ch.upper())
-
         def _sifre_normalize(metin: str) -> str:
             return metin.strip().replace("İ", "i").replace("I", "i").replace("ı", "i").lower()
-
         def sifre_dogrula(_event=None):
             temiz = _sifre_normalize(sifre_v.get())
             if sifre_ozetle(temiz) == SINIF_GIRIS_SIFRE_HASH:
@@ -2311,7 +2114,6 @@ class AkilliTahtaKilidi:
                 sifre_v.set("")
                 durum_l.config(text="Hatalı şifre! Lütfen tekrar deneyin.", fg="#FCA5A5")
                 sifre_e.focus_force()
-
         def sinif_onay_sor(_event=None):
             if not dogrulandi["ok"]:
                 return
@@ -2319,7 +2121,6 @@ class AkilliTahtaKilidi:
             if len(girilen_sinif) < 2:
                 durum_l.config(text="Lütfen geçerli bir sınıf adı girin (örn: 10A, BTA2).", fg="#FCA5A5")
                 sinif_e.focus_force()
-                return
             bekleyen_sinif["val"] = girilen_sinif
             durum_l.config(text="")
             sinif_alani.pack_forget()
@@ -2328,19 +2129,17 @@ class AkilliTahtaKilidi:
             aciklama_lbl.config(text="Kaydetmeden önce sınıf adını son kez kontrol edin.")
             onay_mesaj_lbl.config(text=f"Sınıf adı  “{girilen_sinif}”  olacak.\nOnay veriyor musunuz?")
             onay_alani.pack(fill="x", before=durum_l)
-
         def sinif_kesin_kaydet():
             girilen_sinif = bekleyen_sinif["val"]
             if not girilen_sinif:
                 return
             yerel_sinif_adi_kaydet(girilen_sinif)
             self._temel_ayarlar["sinif_adi"] = girilen_sinif
-            self.ayarlar = sinif_kurallari_uygula(self._temel_ayarlar, self._sinif_uzak_veri)
+            self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
             self._sinif_buton_durumu_guncelle(datetime.now())
             self._sinif_ota_kontrol_baslat(zorla=True)
             self._form_bildirim_kontrol_baslat(zorla=True)
             kapat()
-
         def sinif_duzeltmeye_don():
             onay_alani.pack_forget()
             aciklama_lbl.config(text="Sınıf adını düzeltip tekrar Onayla butonuna basın.")
@@ -2348,7 +2147,6 @@ class AkilliTahtaKilidi:
             btn_f.pack(pady=(0, 12))
             klv_f.pack(pady=(4, 0))
             sinif_e.focus_force()
-
         tk.Button(
             onay_btn_f,
             text="Evet, Kaydet",
@@ -2361,7 +2159,6 @@ class AkilliTahtaKilidi:
             pady=10,
             cursor="hand2",
         ).pack(side="left", padx=10)
-
         tk.Button(
             onay_btn_f,
             text="Hayır, Düzelt",
@@ -2374,10 +2171,8 @@ class AkilliTahtaKilidi:
             pady=10,
             cursor="hand2",
         ).pack(side="left", padx=10)
-
         btn_f = tk.Frame(kart, bg=t["BG_KART"])
         btn_f.pack(pady=(0, 12))
-
         dogrula_btn = tk.Button(
             btn_f,
             text="Şifreyi Onayla",
@@ -2391,7 +2186,6 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         dogrula_btn.pack(side="left", padx=(0, 10))
-
         kaydet_btn = tk.Button(
             btn_f,
             text="Onayla ve Kaydet",
@@ -2404,7 +2198,6 @@ class AkilliTahtaKilidi:
             pady=8,
             cursor="hand2",
         )
-
         iptal_btn = tk.Button(
             btn_f,
             text="İptal",
@@ -2418,13 +2211,11 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         iptal_btn.pack(side="left")
-
         # Dokunmatik ekran klavyesi (Büyük/Küçük harf destekli)
         klv_f = tk.Frame(kart, bg=t["BG_KART"])
         klv_f.pack(pady=(4, 0))
         harf_butonlari = []
         shift_btn_ref = {"btn": None}
-
         def _shift_degistir():
             buyuk_harf["val"] = not buyuk_harf["val"]
             for btn_w, temel_ch in harf_butonlari:
@@ -2434,7 +2225,6 @@ class AkilliTahtaKilidi:
                     bg=(t["VURGU"] if buyuk_harf["val"] else t["BG_GIRIS"]),
                     fg=("#05070D" if buyuk_harf["val"] else t["METIN"]),
                 )
-
         for satir in (
             ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "Boşluk"],
             ["q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü"],
@@ -2462,7 +2252,6 @@ class AkilliTahtaKilidi:
                     sb.pack(side="left", padx=2)
                     shift_btn_ref["btn"] = sb
                     continue
-
                 def _bas(ch=tus):
                     v = aktif_alan["var"]
                     e = aktif_alan["entry"]
@@ -2478,7 +2267,6 @@ class AkilliTahtaKilidi:
                         v.set(v.get() + yazilacak)
                         e.icursor(tk.END)
                     e.focus_force()
-
                 genislik = 6 if tus == "Boşluk" else (5 if tus in ("⌫", "Sil") else 3)
                 b = tk.Button(
                     sf,
@@ -2497,18 +2285,13 @@ class AkilliTahtaKilidi:
                 b.pack(side="left", padx=2)
                 if tus.isalpha() and len(tus) == 1:
                     harf_butonlari.append((b, tus))
-
         sifre_e.bind("<Return>", sifre_dogrula)
         sifre_e.bind("<KP_Enter>", sifre_dogrula)
         sinif_e.bind("<Return>", sinif_onay_sor)
         sinif_e.bind("<KP_Enter>", sinif_onay_sor)
-
         sifre_e.focus_force()
-
     def _sinif_ota_kontrol_baslat(self, zorla: bool = False):
         if self._sinif_ota_calisiyor:
-            return
-        if not (self._temel_ayarlar.get("sinif_adi") or "").strip():
             return
         simdi_ts = _time.time()
         if not zorla and (simdi_ts - self._son_sinif_ota_ts < 60.0):
@@ -2518,34 +2301,125 @@ class AkilliTahtaKilidi:
             return
         self._son_sinif_ota_ts = simdi_ts
         self._sinif_ota_calisiyor = True
-
         def _is():
             try:
                 ctx = ssl.create_default_context()
-                req = urllib.request.Request(
-                    f"{base_url}/sinif_ayarlari.json",
-                    headers={"User-Agent": f"AyseEgeTahtaOTA/{SURUM}", "Cache-Control": "no-cache"},
-                )
-                with urllib.request.urlopen(req, timeout=6, context=ctx) as resp:
-                    veri = json.loads(resp.read().decode("utf-8"))
-                if isinstance(veri, dict):
-                    self._sinif_uzak_veri = veri
+                guncellendi = False
+                try:
+                    req_m = urllib.request.Request(
+                        f"{base_url}/ayarlar_merkez.json",
+                        headers={"User-Agent": f"AyseEgeTahtaOTA/{SURUM}", "Cache-Control": "no-cache"},
+                    )
+                    with urllib.request.urlopen(req_m, timeout=6, context=ctx) as resp_m:
+                        veri_m = json.loads(resp_m.read().decode("utf-8"))
+                    if isinstance(veri_m, dict) and uzak_veri_imza_dogrula(veri_m):
+                        self._merkez_uzak_veri = veri_m
+                        guncellendi = True
+                except Exception:
+                    pass
+                try:
+                    req_s = urllib.request.Request(
+                        f"{base_url}/sinif_ayarlari.json",
+                        headers={"User-Agent": f"AyseEgeTahtaOTA/{SURUM}", "Cache-Control": "no-cache"},
+                    )
+                    with urllib.request.urlopen(req_s, timeout=6, context=ctx) as resp_s:
+                        veri_s = json.loads(resp_s.read().decode("utf-8"))
+                    if isinstance(veri_s, dict) and uzak_veri_imza_dogrula(veri_s):
+                        self._sinif_uzak_veri = veri_s
+                        guncellendi = True
+                except Exception:
+                    pass
+                if guncellendi:
                     self.root.after(0, self._sinif_kurallarini_yenile)
-            except Exception:
-                pass
             finally:
                 self._sinif_ota_calisiyor = False
-
         threading.Thread(target=_is, daemon=True).start()
+    def _medya_kontrol_et(self):
+        medya_modu = (self.ayarlar.get("medya_modu") or "her_zaman").strip().lower()
+        simdi_dt = datetime.now()
+        derste_mi = aktif_ders_bul(simdi_dt, self.ayarlar) is not None
+        if medya_modu == "kilit_kapali" and self.kilitli:
+            medya_url = ""
+        elif medya_modu == "derste" and not derste_mi:
+            medya_url = ""
+        else:
+            medya_url = (self.ayarlar.get("medya_url") or "").strip()
+        if not medya_url.startswith("http"):
+            self._son_medya_url = ""
+            if getattr(self, "_medya_pencere", None) is not None:
+                try:
+                    self._medya_pencere.destroy()
+                except Exception:
+                    pass
+                self._medya_pencere = None
+            return
+        if medya_url == getattr(self, "_son_medya_url", ""):
+            return
+        self._son_medya_url = medya_url
+        medya_tipi = (self.ayarlar.get("medya_tipi") or "").strip().lower()
+
+        def _indir_ve_goster():
+            try:
+                ctx = ssl.create_default_context()
+                parca = urllib.parse.urlsplit(medya_url)
+                uzanti = os.path.splitext(parca.path)[1].lower() or (".mp4" if medya_tipi == "video" else ".png")
+                hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
+                if not os.path.exists(hedef):
+                    req = urllib.request.Request(medya_url, headers={"User-Agent": f"AyseEgeTahtaMedya/{SURUM}"})
+                    with urllib.request.urlopen(req, timeout=15, context=ctx) as resp, open(hedef, "wb") as f_out:
+                        shutil.copyfileobj(resp, f_out)
+                if uzanti in (".mp4", ".webm", ".mkv", ".avi", ".mov") or medya_tipi == "video":
+                    for oynatici in ("vlc", "mpv", "celluloid", "totem"):
+                        if shutil.which(oynatici):
+                            cmd = [oynatici, "--fullscreen", hedef] if oynatici in ("vlc", "mpv") else [oynatici, hedef]
+                            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                            break
+                else:
+                    self.root.after(0, lambda p=hedef: self._gorsel_penceresi_ac(p))
+            except Exception:
+                pass
+
+        threading.Thread(target=_indir_ve_goster, daemon=True).start()
+
+    def _gorsel_penceresi_ac(self, dosya_yolu: str):
+        if getattr(self, "_medya_pencere", None) is not None:
+            try:
+                self._medya_pencere.destroy()
+            except Exception:
+                pass
+            self._medya_pencere = None
+        try:
+            win = tk.Toplevel(self.root)
+            win.overrideredirect(True)
+            win.attributes("-topmost", True)
+            w = int(self.ekran_w * 0.62)
+            h = int(self.ekran_h * 0.62)
+            x = (self.ekran_w - w) // 2
+            y = (self.ekran_h - h) // 2
+            win.geometry(f"{w}x{h}+{x}+{y}")
+            win.configure(bg="#0B1120")
+            if PIL_MEVCUT:
+                img = Image.open(dosya_yolu).convert("RGBA")
+                img.thumbnail((w - 20, h - 50), Image.Resampling.LANCZOS)
+                tk_img = ImageTk.PhotoImage(img)
+            else:
+                tk_img = tk.PhotoImage(file=dosya_yolu)
+            lbl = tk.Label(win, image=tk_img, bg="#0B1120")
+            lbl.image = tk_img
+            lbl.pack(expand=True, fill="both", padx=8, pady=(8, 2))
+            tk.Button(win, text="Kapat ✕", command=win.destroy, font=("DejaVu Sans", 11, "bold"), bg="#EF4444", fg="#FFFFFF", relief="flat", padx=14, pady=4).pack(pady=(0, 8))
+            self._medya_pencere = win
+        except Exception:
+            pass
 
     def _sinif_kurallarini_yenile(self):
         eski_tema = self.ayarlar.get("tema")
-        self.ayarlar = sinif_kurallari_uygula(self._temel_ayarlar, self._sinif_uzak_veri)
+        self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
         if self.ayarlar.get("tema") != eski_tema:
             self.temayi_uygula(self.ayarlar["tema"])
         self._duyuru_gorunumunu_guncelle(datetime.now())
         self._kayan_yazi_durumu_guncelle(datetime.now())
-
+        self._medya_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
             return
@@ -2558,22 +2432,18 @@ class AkilliTahtaKilidi:
             return
         self._son_form_kontrol_ts = simdi_ts
         self._form_gonderim_calisiyor = True
-
         def _is():
             try:
                 google_form_sinif_gonder(form_u, sinif_ad, zorla=zorla)
             finally:
                 self._form_gonderim_calisiyor = False
-
         threading.Thread(target=_is, daemon=True).start()
-
     def _ayar_mtime_al(self) -> float:
         try:
             yol = ayar_dosya_yolu()
             return os.path.getmtime(yol) if os.path.exists(yol) else 0.0
         except OSError:
             return 0.0
-
     def _ayarlari_canli_yenile(self):
         """Uzaktan güncelleme servisi ayarlar.json'ı değiştirdiğinde anında uygular."""
         simdi_ts = _time.time()
@@ -2586,18 +2456,16 @@ class AkilliTahtaKilidi:
             yeni_ayar = ayarlari_yukle()
             self._temel_ayarlar = dict(yeni_ayar)
             eski_tema = self.ayarlar.get("tema")
-            self.ayarlar = sinif_kurallari_uygula(self._temel_ayarlar, self._sinif_uzak_veri)
+            self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
             if self.ayarlar.get("tema") != eski_tema:
                 self.temayi_uygula(self.ayarlar["tema"])
             self._duyuru_gorunumunu_guncelle()
-
     def _duyuru_gorunumunu_guncelle(self, simdi_dt: datetime = None):
         duyuru = aktif_duyuru_getir(self.ayarlar, simdi_dt)
         if not self.bilmece_kart.winfo_ismapped():
             self.bilmece_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
         if not self.soz_kart.winfo_ismapped():
             self.soz_kart.pack(fill="x", pady=(0, 8), before=self.telif_lbl)
-
         if duyuru:
             self.duyuru_etiket.config(text=f"Duyuru : {duyuru}")
             if not self.duyuru_kart.winfo_ismapped():
@@ -2605,23 +2473,25 @@ class AkilliTahtaKilidi:
         else:
             if self.duyuru_kart.winfo_ismapped():
                 self.duyuru_kart.pack_forget()
-
     def _acilis_uyari_goster(self, kalan_sn: int):
         self.acilis_uyari_sayac.config(text=f"{kalan_sn} saniye kaldı")
         self.acilis_uyari_kart.place(relx=1.0, rely=1.0, x=-24, y=-24, anchor="se")
         self.acilis_uyari_kart.lift()
-
     def _acilis_uyari_gizle(self):
         self.acilis_uyari_kart.place_forget()
-
     def _bilmece_guncelle(self, tarih, slot_indeksi: int, kalan_sn: int):
-        anahtar = (tarih, slot_indeksi)
+        ozel_b = self.ayarlar.get("ozel_bilmeceler") or []
+        anahtar = (tarih, slot_indeksi, len(ozel_b))
         if anahtar != self._son_bilmece_anahtar:
             self._son_bilmece_anahtar = anahtar
-            self._aktif_soru, self._aktif_cevap = teneffus_bilmecesi_getir(tarih, slot_indeksi)
+            havuz = [(x[0], x[1]) for x in ozel_b if isinstance(x, (list, tuple)) and len(x) >= 2 and x[0]]
+            if havuz:
+                indeks = (tarih.toordinal() * 11 + slot_indeksi * 3) % len(havuz)
+                self._aktif_soru, self._aktif_cevap = havuz[indeks]
+            else:
+                self._aktif_soru, self._aktif_cevap = teneffus_bilmecesi_getir(tarih, slot_indeksi)
             self.bilmece_soru_etiket.config(text=f"Zeka Bilmecesi: {self._aktif_soru}")
             self._gunun_mesajini_guncelle(tarih, slot_indeksi)
-
         if kalan_sn <= 30:
             self.bilmece_kart.config(highlightbackground=self.tema["YESIL"])
             self.bilmece_cevap_etiket.config(text=f"Cevap: {self._aktif_cevap}", fg=self.tema["YESIL"])
@@ -2631,9 +2501,20 @@ class AkilliTahtaKilidi:
                 text="Cevap dersin başlamasına 30 saniye kala açıklanacaktır...",
                 fg=self.tema["ALT_METIN"],
             )
-
     def _gunun_mesajini_guncelle(self, tarih, slot_indeksi: int = 0):
-        baslik, mesaj, ozel_gun_mu = gunun_mesajini_getir(tarih, slot_indeksi)
+        ozel_g = self.ayarlar.get("ozel_gunler") or {}
+        ozel_s = self.ayarlar.get("ozel_sozler") or []
+        tarih_key = f"{tarih.month:02d}-{tarih.day:02d}"
+        if isinstance(ozel_g, dict) and tarih_key in ozel_g and isinstance(ozel_g[tarih_key], (list, tuple)) and len(ozel_g[tarih_key]) >= 2:
+            baslik, mesaj, ozel_gun_mu = str(ozel_g[tarih_key][0]), str(ozel_g[tarih_key][1]), True
+        else:
+            baslik, mesaj, ozel_gun_mu = gunun_mesajini_getir(tarih, slot_indeksi)
+            if not ozel_gun_mu and isinstance(ozel_s, list) and ozel_s:
+                gecerli_s = [x for x in ozel_s if isinstance(x, (list, tuple)) and len(x) >= 2 and x[0]]
+                if gecerli_s:
+                    indeks = (tarih.toordinal() * 13 + slot_indeksi * 5) % len(gecerli_s)
+                    soz, yazar = gecerli_s[indeks][0], gecerli_s[indeks][1]
+                    mesaj = f"“{soz}”  — {yazar}"
         if ozel_gun_mu:
             self.soz_kart.config(highlightbackground=self.tema["KIRMIZI"])
             self.gun_baslik_etiket.config(text=baslik, fg=self.tema["KIRMIZI"])
@@ -2644,7 +2525,6 @@ class AkilliTahtaKilidi:
             self.soz_kart.config(highlightbackground=self.tema["KENAR"])
             self.gun_baslik_etiket.pack_forget()
             self.gun_mesaj_etiket.config(text=mesaj)
-
     def bayrak_animasyon(self):
         if self.kilitli and len(self._bayrak_kareleri) > 1:
             self._bayrak_indeks = (self._bayrak_indeks + 1) % len(self._bayrak_kareleri)
@@ -2653,7 +2533,6 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
         self.root.after(60, self.bayrak_animasyon)
-
     def _ekran_klavyesi_olustur(self):
         t = self.tema
         satirlar = [
@@ -2677,7 +2556,6 @@ class AkilliTahtaKilidi:
                     fg=t["METIN"], bg=t["BG_GIRIS"], activebackground=t["VURGU"],
                     activeforeground=t["BG_ANA"], relief="flat", width=genislik, pady=4, cursor="hand2"
                 ).pack(side="left", padx=2)
-
     def _klavye_degistir(self):
         self.klavye_acik = not self.klavye_acik
         if self.klavye_acik:
@@ -2686,17 +2564,13 @@ class AkilliTahtaKilidi:
         else:
             self.klavye_cerceve.pack_forget()
             self.klavye_btn.config(text="Ekran Klavyesini Göster")
-
     def _klavye_yaz(self, karakter: str):
         self.sifre_var.set(self.sifre_var.get() + karakter)
         self.sifre_giris.icursor(tk.END)
-
     def _klavye_sil(self):
         self.sifre_var.set(self.sifre_var.get()[:-1])
-
     def _klavye_temizle(self):
         self.sifre_var.set("")
-
     def _ses_komutu_calistir(self, komutlar):
         for komut in komutlar:
             try:
@@ -2706,7 +2580,6 @@ class AkilliTahtaKilidi:
             except (OSError, subprocess.SubprocessError):
                 continue
         return False
-
     def _sesi_kapat(self):
         if os.name == "nt":
             return
@@ -2720,7 +2593,6 @@ class AkilliTahtaKilidi:
             subprocess.run(["playerctl", "-a", "pause"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
         except (OSError, subprocess.SubprocessError):
             pass
-
     def _sesi_ac(self):
         if os.name == "nt":
             return
@@ -2730,7 +2602,6 @@ class AkilliTahtaKilidi:
             ["amixer", "-D", "pulse", "sset", "Master", "unmute"],
             ["amixer", "sset", "Master", "unmute"],
         ])
-
     def _sistem_klavyelerini_kapat(self):
         """Sistem ekran klavyesi servisini öldürmeden yalnızca gizler."""
         if os.name == "nt":
@@ -2746,7 +2617,6 @@ class AkilliTahtaKilidi:
                 subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=1)
             except (OSError, subprocess.SubprocessError):
                 pass
-
     def _sistem_klavyelerini_geri_yukle(self):
         if os.name == "nt":
             return
@@ -2764,7 +2634,6 @@ class AkilliTahtaKilidi:
                     break
                 except (OSError, subprocess.SubprocessError):
                     continue
-
     def _en_uste_zorla(self):
         try:
             self.root.attributes("-topmost", True)
@@ -2782,7 +2651,6 @@ class AkilliTahtaKilidi:
                         pass
         except tk.TclError:
             pass
-
     def _global_yakala(self):
         """Tüm dokunmatik/fare/klavye olaylarını kilit penceresinde tutar (üstten kaydırma jestini keser)."""
         try:
@@ -2792,19 +2660,16 @@ class AkilliTahtaKilidi:
                 self.root.grab_set()
             except tk.TclError:
                 pass
-
     def kilitle(self, aciklama: str = "Teneffüs Arası"):
         self.durum_rozet.config(text=f"{aciklama.upper()} — TAHTA KİLİTLİ")
         self._uyari_gizle()
         if self.kilitli:
             return
-
         self.kilitli = True
         self._sesi_kapat()
         self._sistem_klavyelerini_kapat()
         self.sifre_var.set("")
         self.hata_etiket.config(text="")
-
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
         self.root.withdraw()
@@ -2815,9 +2680,7 @@ class AkilliTahtaKilidi:
         self.root.update_idletasks()
         self._en_uste_zorla()
         self._global_yakala()
-
         self.sifre_giris.focus_force()
-
     def kilidi_ac(self):
         self._acilis_uyari_gizle()
         if self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists():
@@ -2825,7 +2688,6 @@ class AkilliTahtaKilidi:
             self.yonetici_pencere = None
         if not self.kilitli:
             return
-
         self.kilitli = False
         self._sesi_ac()
         try:
@@ -2836,24 +2698,19 @@ class AkilliTahtaKilidi:
             self.root.update()
         except tk.TclError:
             pass
-
         self.root.attributes("-fullscreen", False)
         self.root.attributes("-topmost", False)
         self.root.overrideredirect(False)
         self.root.withdraw()
         self.root.update_idletasks()
         self._sistem_klavyelerini_geri_yukle()
-
         if self.klavye_acik:
             self._klavye_degistir()
-
         self.sifre_var.set("")
         self.hata_etiket.config(text="")
-
     def sifre_ile_ac(self):
         girilen = self.sifre_var.get()
         simdi = datetime.now()
-
         # Mesai dışı (açılış öncesi / kapanış sonrası / hafta sonu): YALNIZCA Etap Yetkili şifresi (etap+pardus!) ile açılır, 3 hak!
         if self.mesai_disi_dogrulama_aktif:
             if etap_yetkili_sifresi_dogru_mu(girilen, self.ayarlar):
@@ -2876,7 +2733,6 @@ class AkilliTahtaKilidi:
                         text=f"Hatalı Etap Yetkili şifresi! Kalan hak: {self.mesai_disi_kalan_hak}"
                     )
             return
-
         # Normal eğitim saatleri içi (teneffüs veya manuel kilit): Yönetici şifresi ile açılır
         if yonetici_sifresi_dogru_mu(girilen, self.ayarlar):
             if aktif_ders_bul(simdi, self.ayarlar) is None:
@@ -2889,7 +2745,6 @@ class AkilliTahtaKilidi:
         else:
             self.sifre_var.set("")
             self.hata_etiket.config(text="Hatalı yönetici şifresi! Kilit açılmadı.")
-
     def _manuel_kilit_sinyali_kontrol(self):
         yol = manuel_kilit_tetik_yolu()
         if os.path.exists(yol):
@@ -2906,7 +2761,6 @@ class AkilliTahtaKilidi:
                 self._bilmece_guncelle(simdi.date(), simdi.minute % 8, kalan_sn=45)
                 self.kalan_etiket.config(text="Yönetici şifresi girilene kadar tahta kilitlidir.")
                 self.kilitle(aciklama="Manuel Kilit")
-
     def odak_koru(self):
         self._manuel_kilit_sinyali_kontrol()
         sinif_acik = self.sinif_giris_pencere is not None and self.sinif_giris_pencere.winfo_exists()
@@ -2943,7 +2797,6 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
         self.root.after(200, self.odak_koru)
-
     def _tahtayi_kapat(self):
         if os.name != "nt":
             try:
@@ -2960,29 +2813,98 @@ class AkilliTahtaKilidi:
         for komut in komutlar:
             try:
                 subprocess.Popen(komut)
-                return
             except OSError:
                 continue
-
+    def _canli_durum_raporla_baslat(self):
+        if getattr(self, "_canli_rapor_calisiyor", False):
+            return
+        sunucu_url = (self.ayarlar.get("merkez_sunucu_url") or "").strip().rstrip("/")
+        if not sunucu_url.startswith("http"):
+            return
+        self._canli_rapor_calisiyor = True
+        sinif_ad = (self._temel_ayarlar.get("sinif_adi") or self.ayarlar.get("sinif_adi") or "").strip() or f"Bilinmiyor-{socket.gethostname()}"
+        kullanici_ad = self.aktif_kullanici or mevcut_kullanici_adi() or "bilinmiyor"
+        durum_str = "Kilitli" if self.kilitli else "Açık"
+        host_ad = socket.gethostname()
+        ip_ad = _yerel_ip_bul()
+        def _is():
+            try:
+                ctx = ssl.create_default_context()
+                # 1) Canlı durum gönder
+                payload = json.dumps({
+                    "sinif": sinif_ad,
+                    "kullanici": kullanici_ad,
+                    "durum": durum_str,
+                    "surum": SURUM,
+                    "hostname": host_ad,
+                    "ip": ip_ad,
+                }).encode("utf-8")
+                req_post = urllib.request.Request(
+                    f"{sunucu_url}/api/tahta/durum",
+                    data=payload,
+                    headers={
+                        "Content-Type": "application/json; charset=utf-8",
+                        "User-Agent": f"AyseEgeTahtaCanli/{SURUM}",
+                    },
+                    method="POST",
+                )
+                with urllib.request.urlopen(req_post, timeout=6, context=ctx):
+                    pass
+                # 2) Bekleyen uzaktan komut varsa al
+                q_sinif = urllib.parse.quote(sinif_ad)
+                q_host = urllib.parse.quote(host_ad)
+                req_get = urllib.request.Request(
+                    f"{sunucu_url}/api/tahta/komut?sinif={q_sinif}&hostname={q_host}",
+                    headers={"User-Agent": f"AyseEgeTahtaCanli/{SURUM}"},
+                )
+                with urllib.request.urlopen(req_get, timeout=6, context=ctx) as resp:
+                    veri = json.loads(resp.read().decode("utf-8"))
+                komut = (veri.get("komut") or "").strip().upper() if isinstance(veri, dict) else ""
+                if komut:
+                    self.root.after(0, lambda k=komut: self._uzaktan_komut_uygula(k))
+            except Exception:
+                pass
+            finally:
+                self._canli_rapor_calisiyor = False
+        threading.Thread(target=_is, daemon=True).start()
+    def _uzaktan_komut_uygula(self, komut: str):
+        if komut == "KAPAT":
+            self.hata_etiket.config(text="Uzaktan kapatma komutu alındı! Tahta kapatılıyor...")
+            self.root.update_idletasks()
+            self._tahtayi_kapat()
+        elif komut == "KILITLE":
+            self.manuel_acilan_donem = None
+            self.manuel_kilit_aktif = True
+            self.kilitle(aciklama="Uzaktan Kilit")
+        elif komut == "KILIT_AC":
+            simdi = datetime.now()
+            donem_anahtar, _, _, _ = kilit_donemi_bilgisi(simdi, self.ayarlar)
+            self.manuel_acilan_donem = donem_anahtar
+            self.manuel_kilit_aktif = False
+            self.kilidi_ac()
+        elif komut == "YENIDEN_BASLAT":
+            if os.name != "nt":
+                try:
+                    subprocess.Popen(["systemctl", "reboot"])
+                except OSError:
+                    pass
     def zaman_kontrol(self):
         self._ayarlari_canli_yenile()
         simdi = datetime.now()
         bugun = simdi.date()
         uyari_sn = self.ayarlar.get("uyari_saniye", 20)
-
         if bugun != self.son_tarih:
             self.son_tarih = bugun
             self.manuel_acilan_donem = None
             self.kapatma_tetiklendi_bugun = False
             self._gunun_mesajini_guncelle(bugun)
-
         self.saat_etiket.config(text=simdi.strftime("%H:%M:%S"))
         self._duyuru_gorunumunu_guncelle(simdi)
         self._sinif_buton_durumu_guncelle(simdi)
         self._sinif_ota_kontrol_baslat()
         self._form_bildirim_kontrol_baslat()
         self._kayan_yazi_durumu_guncelle(simdi)
-
+        self._medya_kontrol_et()
         # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
         kapatma_kalan_sn = None
         kap_saati = self.ayarlar.get("cikis_kapatma_saati", "17:30")
@@ -2995,11 +2917,9 @@ class AkilliTahtaKilidi:
                     self._tahtayi_kapat()
             except ValueError:
                 pass
-
         if self.kilitli:
             self._sesi_kapat()
             self._sistem_klavyelerini_kapat()
-
         # 1. MANUEL KİLİT
         aktif_ders = aktif_ders_bul(simdi, self.ayarlar)
         if self.manuel_kilit_aktif:
@@ -3009,9 +2929,6 @@ class AkilliTahtaKilidi:
                 self._acilis_uyari_gizle()
                 self.kalan_etiket.config(text="Yönetici şifresi girilene kadar tahta kilitlidir.")
                 self.kilitle(aciklama="Manuel Kilit")
-                self.root.after(1000, self.zaman_kontrol)
-                return
-
         # 2. HAFTA SONU (KİLİT KAPALI) VEYA BAKIM OTURUMU
         if self.ayarlar.get("kilit_pasif") or hafta_sonu_serbest_mi(simdi, self.ayarlar) or self._bakim_serbest_mi(simdi):
             self.mesai_disi_dogrulama_aktif = False
@@ -3021,7 +2938,6 @@ class AkilliTahtaKilidi:
                 self.kilidi_ac()
             self.root.after(1000, self.zaman_kontrol)
             return
-
         # 3. DERS SAATİ İÇİNDE VE İZİNLİ OTURUMSA (AÇIK)
         if aktif_ders is not None and egitim_oturumu_izinli_mi(self.aktif_kullanici, self.ayarlar):
             self.mesai_disi_dogrulama_aktif = False
@@ -3030,28 +2946,23 @@ class AkilliTahtaKilidi:
             self.manuel_acilan_donem = None
             if self.kilitli:
                 self.kilidi_ac()
-
             bit_dt = datetime.combine(bugun, parse_saat(bit_str))
             kalan_sn = max(0, int((bit_dt - simdi).total_seconds()))
-
             if kapatma_kalan_sn is not None and 0 < kapatma_kalan_sn <= uyari_sn:
                 self._uyari_goster("TAHTA KAPANIYOR", kapatma_kalan_sn, self.tema["KIRMIZI"])
             elif _ders_idx >= 0 and 0 < kalan_sn <= uyari_sn:
                 self._uyari_goster("TAHTA KİLİTLENİYOR", kalan_sn, self.tema["ALTIN"])
             else:
                 self._uyari_gizle()
-
         # 4. DERS SAATİ DIŞINDA VEYA YETKİSİZ OTURUMSA (KİLİTLİ)
         else:
             self._uyari_gizle()
             donem_anahtar, baslik, sonraki_dt, slot_idx = kilit_donemi_bilgisi(simdi, self.ayarlar)
             mesai_disi_mi = not egitim_gunu_ve_saati_icinde_mi(simdi, self.ayarlar)
-
             if aktif_ders is not None and not egitim_oturumu_izinli_mi(self.aktif_kullanici, self.ayarlar):
                 donem_anahtar = f"yetkisiz_{self.aktif_kullanici}_{bugun}"
                 baslik = "Yetkisiz Kullanıcı Oturumu"
                 sonraki_dt = None
-
             if self.manuel_acilan_donem != donem_anahtar:
                 if mesai_disi_mi:
                     # Açılış öncesi (<08:25), kapanış sonrası (>=15:55) veya hafta sonu -> Etap Yetkili şifresi (3 hak + geri sayım)
@@ -3059,7 +2970,6 @@ class AkilliTahtaKilidi:
                         self.mesai_disi_dogrulama_aktif = True
                         self.mesai_disi_kalan_hak = self.ayarlar.get("mesai_disi_max_hak", 3)
                         self.mesai_disi_kalan_sn = self.ayarlar.get("mesai_disi_sure_sn", 60)
-
                     self._acilis_uyari_gizle()
                     self.sifre_baslik_lbl.config(text="Lütfen Etap Yetkili şifresini girin")
                     self.kalan_etiket.config(
@@ -3067,7 +2977,6 @@ class AkilliTahtaKilidi:
                     )
                     self._bilmece_guncelle(bugun, slot_idx, 9999)
                     self.kilitle(aciklama=baslik)
-
                     panel_acik = self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()
                     if not panel_acik:
                         self.mesai_disi_kalan_sn -= 1
@@ -3086,7 +2995,6 @@ class AkilliTahtaKilidi:
                     )
                     self._bilmece_guncelle(bugun, slot_idx, kalan_sn)
                     self.kilitle(aciklama=baslik)
-
                     if 0 < kalan_sn <= uyari_sn:
                         self._acilis_uyari_goster(kalan_sn)
                     else:
@@ -3107,10 +3015,9 @@ class AkilliTahtaKilidi:
                     self._uyari_goster("TAHTA KAPANIYOR", kapatma_kalan_sn, self.tema["KIRMIZI"])
                 else:
                     self._uyari_gizle()
-
+        if int(_time.time()) % 20 == 0:
+            self._canli_durum_raporla_baslat()
         self.root.after(1000, self.zaman_kontrol)
-
-
 def sinyalleri_engelle():
     for sig_adi in ("SIGINT", "SIGTSTP", "SIGHUP", "SIGQUIT"):
         sig = getattr(signal, sig_adi, None)
@@ -3119,19 +3026,15 @@ def sinyalleri_engelle():
                 signal.signal(sig, signal.SIG_IGN)
             except (OSError, ValueError, AttributeError):
                 pass
-
-
 def manuel_kilit_sifre_sor(ayar: dict) -> bool:
     """Masaüstü kilitleme ikonuna tıklandığında yönetici şifresi doğrular."""
     t = TEMALAR.get(ayar.get("tema", "Obsidyen Koyu"), TEMALAR["Obsidyen Koyu"])
     sonuc = {"ok": False}
-
     dlg = tk.Tk()
     dlg.title("Yönetici Doğrulaması — Tahtayı Kilitle")
     dlg.configure(bg=t["BG_ANA"])
     dlg.resizable(False, False)
     dlg.attributes("-topmost", True)
-
     kart = tk.Frame(
         dlg,
         bg=t["BG_KART"],
@@ -3141,7 +3044,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         pady=22,
     )
     kart.pack(padx=16, pady=16, fill="both", expand=True)
-
     tk.Label(
         kart,
         text="TAHTAYI KİLİTLE",
@@ -3149,7 +3051,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         fg=t["VURGU"],
         bg=t["BG_KART"],
     ).pack(pady=(0, 4))
-
     tk.Label(
         kart,
         text="Tahtayı manuel kilitlemek için yönetici şifresini girin:",
@@ -3157,7 +3058,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         fg=t["METIN"],
         bg=t["BG_KART"],
     ).pack(pady=(0, 12))
-
     sifre_var = tk.StringVar()
     giris = tk.Entry(
         kart,
@@ -3172,7 +3072,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         justify="center",
     )
     giris.pack(ipady=7, pady=(0, 8))
-
     hata_lbl = tk.Label(
         kart,
         text="",
@@ -3181,7 +3080,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         bg=t["BG_KART"],
     )
     hata_lbl.pack(pady=(0, 8))
-
     def onayla(_event=None):
         if yonetici_sifresi_dogru_mu(sifre_var.get(), ayar):
             sonuc["ok"] = True
@@ -3190,14 +3088,11 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
             sifre_var.set("")
             hata_lbl.config(text="Hatalı yönetici şifresi! Tahta kilitlenmedi.")
             giris.focus_force()
-
     def iptal(_event=None):
         sonuc["ok"] = False
         dlg.destroy()
-
     btn_satir = tk.Frame(kart, bg=t["BG_KART"])
     btn_satir.pack(pady=(0, 8))
-
     tk.Button(
         btn_satir,
         text="Kilitle",
@@ -3211,7 +3106,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         pady=7,
         cursor="hand2",
     ).pack(side="left", padx=(0, 8))
-
     tk.Button(
         btn_satir,
         text="İptal",
@@ -3225,7 +3119,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         pady=7,
         cursor="hand2",
     ).pack(side="left")
-
     # Dokunmatik tahta için isteğe bağlı kompakt ekran klavyesi
     klavye_acik = {"val": False}
     klavye_f = tk.Frame(kart, bg=t["BG_KART"])
@@ -3262,7 +3155,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
                 pady=3,
                 cursor="hand2",
             ).pack(side="left", padx=1)
-
     def klavye_degistir():
         klavye_acik["val"] = not klavye_acik["val"]
         if klavye_acik["val"]:
@@ -3277,7 +3169,6 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         x = (dlg.winfo_screenwidth() - w) // 2
         y = (dlg.winfo_screenheight() - h) // 2
         dlg.geometry(f"{w}x{h}+{x}+{y}")
-
     klavye_btn = tk.Button(
         kart,
         text="Ekran Klavyesini Göster",
@@ -3291,35 +3182,28 @@ def manuel_kilit_sifre_sor(ayar: dict) -> bool:
         cursor="hand2",
     )
     klavye_btn.pack(pady=(2, 0))
-
     giris.bind("<Return>", onayla)
     giris.bind("<KP_Enter>", onayla)
     dlg.bind("<Escape>", iptal)
     dlg.protocol("WM_DELETE_WINDOW", iptal)
-
     dlg.update_idletasks()
     w = dlg.winfo_reqwidth()
     h = dlg.winfo_reqheight()
     x = (dlg.winfo_screenwidth() - w) // 2
     y = (dlg.winfo_screenheight() - h) // 2
     dlg.geometry(f"{w}x{h}+{x}+{y}")
-
     dlg.lift()
     dlg.focus_force()
     giris.focus_force()
     dlg.mainloop()
     return sonuc["ok"]
-
-
 def main():
     if len(sys.argv) >= 3 and sys.argv[1] == "--sifre-hash":
         print(sifre_ozetle(sys.argv[2]))
         return
-
     manuel_kilit_ikon = "--kilitle" in sys.argv
     test_kilit = "--test-kilitle" in sys.argv
     manuel_kilit = manuel_kilit_ikon or test_kilit
-
     if manuel_kilit_ikon:
         if tk is None:
             print("HATA: python3-tk paketi kurulu değil. Kurmak için: sudo apt install python3-tk", file=sys.stderr)
@@ -3330,7 +3214,6 @@ def main():
         manuel_kilit_tetikle()
     elif test_kilit:
         manuel_kilit_tetikle()
-
     _kilit_dosyasi = tek_ornek_kilidi_al()
     if manuel_kilit:
         try:
@@ -3338,17 +3221,12 @@ def main():
                 os.remove(manuel_kilit_tetik_yolu())
         except OSError:
             pass
-
     sinyalleri_engelle()
-
     if tk is None:
         print("HATA: python3-tk paketi kurulu değil. Kurmak için: sudo apt install python3-tk", file=sys.stderr)
         sys.exit(1)
-
     root = tk.Tk()
     AkilliTahtaKilidi(root, test_kilit=manuel_kilit)
     root.mainloop()
-
-
 if __name__ == "__main__":
     main()
