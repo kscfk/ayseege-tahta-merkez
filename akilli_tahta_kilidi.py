@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.8"
+SURUM = "19.9"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -2511,11 +2511,15 @@ class AkilliTahtaKilidi:
 
     def _sinif_kurallarini_yenile(self):
         eski_tema = self.ayarlar.get("tema")
-        self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
+        yeni_ayar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
+        if yeni_ayar == self.ayarlar:
+            return
+        self.ayarlar = yeni_ayar
         if self.ayarlar.get("tema") != eski_tema:
             self.temayi_uygula(self.ayarlar["tema"])
-        self._duyuru_gorunumunu_guncelle(datetime.now())
-        self._kayan_yazi_durumu_guncelle(datetime.now())
+        simdi = datetime.now()
+        self._duyuru_gorunumunu_guncelle(simdi)
+        self._kayan_yazi_durumu_guncelle(simdi)
         self._medya_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
@@ -2756,7 +2760,10 @@ class AkilliTahtaKilidi:
             self.durum_rozet.config(text=hedef_rozet)
         self._uyari_gizle()
         if self.kilitli:
-            self._en_uste_zorla()
+            try:
+                self.root.attributes("-topmost", True)
+            except tk.TclError:
+                pass
             return
         self.kilitli = True
         self._sesi_kapat()
