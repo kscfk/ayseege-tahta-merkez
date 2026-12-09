@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.9"
+SURUM = "19.10"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -144,7 +144,7 @@ VARSAYILAN_AYARLAR = {
     "kayan_yazi": "",
     "kayan_yazi_konum": "alt",
     "kayan_yazi_ofset_px": 0,
-    "yayin_ortami": "her_zaman",
+    "yayin_ortami": "derste",
     "yayin_baslangic": "",
     "yayin_bitis": "",
     "yayin_bitis_modu": "tarih_saat",
@@ -762,7 +762,7 @@ def ayarlari_yukle() -> dict:
         "kayan_yazi": VARSAYILAN_AYARLAR["kayan_yazi"],
         "kayan_yazi_konum": VARSAYILAN_AYARLAR["kayan_yazi_konum"],
         "kayan_yazi_ofset_px": 0,
-        "yayin_ortami": "her_zaman",
+        "yayin_ortami": "derste",
         "yayin_baslangic": "",
         "yayin_bitis": "",
         "yayin_bitis_modu": "tarih_saat",
