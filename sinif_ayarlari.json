@@ -1,17 +1,4 @@
 {
-  "kurallar": [
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "kayan_yazi": "[10dk] Meslek Dersi Sınavlarınız Aralık Ayının Son Haftasında Yapılacaktır..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -50,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-09 11:37",
-      "yayin_bitis": "2026-12-09 11:39",
-      "yayin_bitis_modu": "tarih_saat"
-    }
-  ],
-  "imza_sha256": "1f7db38b8e2cb307e31d7bd64a0ca6067d33dbb1808694ba02ba9fd00b019229"
+  "kurallar": [],
+  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
 }
