@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.6"
+SURUM = "19.8"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -144,9 +144,16 @@ VARSAYILAN_AYARLAR = {
     "kayan_yazi": "",
     "kayan_yazi_konum": "alt",
     "kayan_yazi_ofset_px": 0,
+    "yayin_ortami": "her_zaman",
+    "yayin_baslangic": "",
+    "yayin_bitis": "",
+    "yayin_bitis_modu": "tarih_saat",
     "medya_url": "",
     "medya_tipi": "",
     "medya_modu": "her_zaman",
+    "medya_baslangic": "",
+    "medya_bitis": "",
+    "medya_bitis_modu": "tarih_saat",
     "gunluk_ders_programlari": {},
     "sifre_ayni_mi": True,
     "ozel_bilmeceler": [],
@@ -387,7 +394,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "sabah_acilis_izni", "otomatik_acilis_aktif", "otomatik_acilis_saati",
         "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
-        "kayan_yazi_konum", "kayan_yazi_ofset_px", "medya_url", "medya_tipi", "medya_modu", "gunluk_ders_programlari", "sifre_ayni_mi",
+        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler",
         "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
@@ -417,7 +424,8 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
         return sonuc
     izinli_alanlar = (
         "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
-        "kayan_yazi_ofset_px", "medya_url", "medya_tipi", "medya_modu", "uyari_saniye",
+        "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
+        "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "uyari_saniye",
         "ders_araliklari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -681,6 +689,49 @@ def aktif_kayan_yazi_coz(ayar: dict, simdi_dt: datetime = None):
         return "", "", None
     anahtar = hashlib.sha256(ham.encode("utf-8")).hexdigest()[:16]
     return anahtar, metin, None
+def ortama_ve_zamana_uygun_mu(
+    simdi_dt: datetime,
+    ayar: dict,
+    ortam_modu: str,
+    bas_str: str,
+    bit_str: str,
+    bitis_modu: str = "tarih_saat",
+) -> tuple[bool, bool]:
+    """
+    Dönüş: (su_an_gosterilsin_mi, arka_planda_bekletilsin_mi)
+    - 'derste': Yalnızca ders saatindeyken gösterir; teneffüse girince sonlanmaz, arka planda beklemeye alır.
+    - 'teneffuste': Yalnızca teneffüsteyken gösterir; derse girince sonlanmaz, arka planda beklemeye alır.
+    - bitis_modu == 'ders_sonu': aktif ders bitince süre dolmuş sayılır.
+    - bitis_modu == 'teneffus_sonu': aktif teneffüs bitince süre dolmuş sayılır.
+    - bitis_dt varsa ve simdi_dt >= bitis_dt ise kalıcı olarak sonlanır.
+    """
+    bas_dt = _tarih_saat_coz(bas_str, bitis_mi=False)
+    bit_dt = _tarih_saat_coz(bit_str, bitis_mi=False)
+    if bas_dt is not None and simdi_dt < bas_dt:
+        return (False, True)
+    if bit_dt is not None and simdi_dt >= bit_dt:
+        return (False, False)
+
+    derste_mi = aktif_ders_bul(simdi_dt, ayar) is not None
+    teneffuste_mi = (not derste_mi) and egitim_gunu_ve_saati_icinde_mi(simdi_dt, ayar)
+
+    b_mod = (bitis_modu or "tarih_saat").strip().lower()
+    if b_mod == "ders_sonu" and not derste_mi:
+        return (False, False)
+    if b_mod == "teneffus_sonu" and not teneffuste_mi:
+        return (False, False)
+
+    o_mod = (ortam_modu or "her_zaman").strip().lower()
+    if o_mod == "derste":
+        if derste_mi:
+            return (True, False)
+        return (False, True)
+    if o_mod == "teneffuste":
+        if teneffuste_mi:
+            return (True, False)
+        return (False, True)
+    return (True, False)
+
 def aktif_kayan_yazi_getir(ayar: dict, simdi_dt: datetime = None) -> str:
     _, metin, _ = aktif_kayan_yazi_coz(ayar, simdi_dt)
     return metin
@@ -711,9 +762,16 @@ def ayarlari_yukle() -> dict:
         "kayan_yazi": VARSAYILAN_AYARLAR["kayan_yazi"],
         "kayan_yazi_konum": VARSAYILAN_AYARLAR["kayan_yazi_konum"],
         "kayan_yazi_ofset_px": 0,
+        "yayin_ortami": "her_zaman",
+        "yayin_baslangic": "",
+        "yayin_bitis": "",
+        "yayin_bitis_modu": "tarih_saat",
         "medya_url": VARSAYILAN_AYARLAR["medya_url"],
         "medya_tipi": VARSAYILAN_AYARLAR["medya_tipi"],
         "medya_modu": "her_zaman",
+        "medya_baslangic": "",
+        "medya_bitis": "",
+        "medya_bitis_modu": "tarih_saat",
         "gunluk_ders_programlari": {},
         "sifre_ayni_mi": True,
         "ozel_bilmeceler": [],
@@ -1236,17 +1294,39 @@ class AkilliTahtaKilidi:
     def _kayan_yazi_durumu_guncelle(self, simdi_dt: datetime = None):
         if self.kayan_pencere is None:
             return
-        anahtar, metin, sure_sn = aktif_kayan_yazi_coz(self.ayarlar, simdi_dt)
+        simdi = simdi_dt or datetime.now()
+        anahtar, metin, sure_sn = aktif_kayan_yazi_coz(self.ayarlar, simdi)
+        goster_uygun, _beklemede = ortama_ve_zamana_uygun_mu(
+            simdi,
+            self.ayarlar,
+            self.ayarlar.get("yayin_ortami", "her_zaman"),
+            self.ayarlar.get("yayin_baslangic", ""),
+            self.ayarlar.get("yayin_bitis", ""),
+            self.ayarlar.get("yayin_bitis_modu", "tarih_saat"),
+        )
+        if not goster_uygun:
+            metin = ""
+
         if metin and sure_sn is not None:
             simdi_ts = _time.time()
             kayitlar = self._kayan_ilk_gorulme_yukle()
-            ilk_ts = kayitlar.get(anahtar)
-            if ilk_ts is None:
-                kayitlar[anahtar] = simdi_ts
-                self._kayan_ilk_gorulme_kaydet()
-                ilk_ts = simdi_ts
-            if (simdi_ts - float(ilk_ts)) >= sure_sn:
+            durum_kaydi = kayitlar.get(anahtar)
+            if not isinstance(durum_kaydi, dict):
+                durum_kaydi = {"gecen_sn": 0.0, "son_ts": simdi_ts}
+            fark = max(0.0, min(5.0, simdi_ts - float(durum_kaydi.get("son_ts", simdi_ts))))
+            durum_kaydi["gecen_sn"] = float(durum_kaydi.get("gecen_sn", 0.0)) + fark
+            durum_kaydi["son_ts"] = simdi_ts
+            kayitlar[anahtar] = durum_kaydi
+            self._kayan_ilk_gorulme_kaydet()
+            if durum_kaydi["gecen_sn"] >= sure_sn:
                 metin = ""
+        elif anahtar and not goster_uygun:
+            # Beklemeye alindiginda son zaman damgasini dondur (derse/tenefuse donunce kaldigi yerden devam etsin)
+            kayitlar = self._kayan_ilk_gorulme_yukle()
+            if isinstance(kayitlar.get(anahtar), dict):
+                kayitlar[anahtar]["son_ts"] = _time.time()
+                self._kayan_ilk_gorulme_kaydet()
+
         try:
             if metin:
                 if anahtar != self._aktif_kayan_anahtar or metin != self._aktif_kayan_metin:
@@ -1268,11 +1348,13 @@ class AkilliTahtaKilidi:
                 else:
                     y_pos = max(0, self.ekran_h - h_band)
                 y_pos = max(0, min(self.ekran_h - h_band, y_pos + ofset_px))
-                self.kayan_pencere.geometry(f"{self.ekran_w}x{h_band}+0+{y_pos}")
+                hedef_geo = f"{self.ekran_w}x{h_band}+0+{y_pos}"
+                if self.kayan_pencere.geometry() != hedef_geo:
+                    self.kayan_pencere.geometry(hedef_geo)
                 if not self.kayan_pencere.winfo_viewable():
                     self.kayan_pencere.deiconify()
-                self.kayan_pencere.attributes("-topmost", True)
-                self.kayan_pencere.lift()
+                if not self.kilitli:
+                    self.kayan_pencere.attributes("-topmost", True)
             else:
                 self._aktif_kayan_metin = ""
                 if self.kayan_pencere.winfo_viewable():
@@ -2337,23 +2419,38 @@ class AkilliTahtaKilidi:
     def _medya_kontrol_et(self):
         medya_modu = (self.ayarlar.get("medya_modu") or "her_zaman").strip().lower()
         simdi_dt = datetime.now()
-        derste_mi = aktif_ders_bul(simdi_dt, self.ayarlar) is not None
+        goster_uygun, _beklemede = ortama_ve_zamana_uygun_mu(
+            simdi_dt,
+            self.ayarlar,
+            medya_modu if medya_modu in ("derste", "teneffuste") else "her_zaman",
+            self.ayarlar.get("medya_baslangic", ""),
+            self.ayarlar.get("medya_bitis", ""),
+            self.ayarlar.get("medya_bitis_modu", "tarih_saat"),
+        )
         if medya_modu == "kilit_kapali" and self.kilitli:
-            medya_url = ""
-        elif medya_modu == "derste" and not derste_mi:
-            medya_url = ""
-        else:
-            medya_url = (self.ayarlar.get("medya_url") or "").strip()
+            goster_uygun = False
+
+        medya_url = (self.ayarlar.get("medya_url") or "").strip() if goster_uygun else ""
         if not medya_url.startswith("http"):
-            self._son_medya_url = ""
+            # Arka planda beklemeye alindiginda acik gorsel penceresini gizle (sonlandirmadan beklet)
             if getattr(self, "_medya_pencere", None) is not None:
                 try:
-                    self._medya_pencere.destroy()
+                    if not goster_uygun and (self.ayarlar.get("medya_url") or "").strip():
+                        self._medya_pencere.withdraw()
+                    else:
+                        self._medya_pencere.destroy()
+                        self._medya_pencere = None
+                        self._son_medya_url = ""
                 except Exception:
                     pass
-                self._medya_pencere = None
             return
         if medya_url == getattr(self, "_son_medya_url", ""):
+            if getattr(self, "_medya_pencere", None) is not None:
+                try:
+                    if not self._medya_pencere.winfo_viewable():
+                        self._medya_pencere.deiconify()
+                except Exception:
+                    pass
             return
         self._son_medya_url = medya_url
         medya_tipi = (self.ayarlar.get("medya_tipi") or "").strip().lower()
