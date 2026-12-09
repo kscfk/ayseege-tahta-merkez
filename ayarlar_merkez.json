@@ -1,10 +1,534 @@
 {
-  "duyuru": "",
-  "uyari_saniye": 30,
-  "cikis_kapatma_saati": "17:30",
   "sabah_acilis_izni": "08:25",
-  "hafta_sonu_kilitli": false,
   "otomatik_acilis_aktif": false,
+  "otomatik_acilis_saati": "08:29",
+  "cikis_kapatma_saati": "17:30",
+  "uyari_saniye": 20,
+  "hafta_sonu_kilitli": false,
+  "tema": "Obsidyen Koyu",
+  "duyuru": "",
+  "kayan_yazi": "",
+  "kayan_yazi_konum": "alt",
+  "kayan_yazi_ofset_px": -50,
+  "medya_url": "",
+  "medya_tipi": "",
+  "medya_modu": "her_zaman",
+  "gunluk_ders_programlari": {},
+  "ozel_bilmeceler": [
+    [
+      "Bir yarışta 2. olan kişiyi geçersen kaçıncı olursun?",
+      "2. olursun (2. sıradakinin yerini alırsın)."
+    ],
+    [
+      "Ağzı yok ama konuşur, kulağı yok ama duyar, vücudu yok ama rüzgârla canlanır. Nedir?",
+      "Yankı."
+    ],
+    [
+      "Ne kadar çok alırsan o kadar büyüyen şey nedir?",
+      "Çukur."
+    ],
+    [
+      "Sadece kırıldığında işe yarayan şey nedir?",
+      "Yumurta."
+    ],
+    [
+      "Her ayın kaçında 28 gün vardır?",
+      "Bütün aylarda (12 ayın tamamında en az 28 gün vardır)."
+    ],
+    [
+      "Islanmadan kuruyan, kurudukça ıslanan şey nedir?",
+      "Havlu."
+    ],
+    [
+      "Adını söylediğiniz anda kaybolan şey nedir?",
+      "Sessizlik."
+    ],
+    [
+      "Bir oda içinde 3 lamba var ve dışarıda 3 anahtar. Odaya sadece 1 kez girerek hangi anahtarın hangi lambaya ait olduğunu nasıl bulursun?",
+      "1. anahtarı birkaç dakika açıp kapat, 2. anahtarı açık bırak. İçeride yanan 2., sönük ama sıcak olan 1., soğuk olan 3. anahtardır."
+    ],
+    [
+      "Önünde durduğunda seni gösteren ama hiç konuşmayan şey nedir?",
+      "Ayna."
+    ],
+    [
+      "Bir baba ile oğlunun yaşları toplamı 66'dır. Babanın yaşı, oğlunun yaşının rakamlarının tersidir. Kaç yaşındadırlar?",
+      "51 ve 15 (veya 42 ve 24 / 60 ve 06)."
+    ],
+    [
+      "Hangi soru sorulduğunda asla dürüstçe 'Evet' diyemezsin?",
+      "'Uyuyor musun?' sorusu."
+    ],
+    [
+      "Şehirleri var ama evleri yok, dağları var ama ağaçları yok, suyu var ama balığı yok. Nedir?",
+      "Harita."
+    ],
+    [
+      "Elektrikli bir tren kuzeye doğru 100 km/sa hızla gidiyor, rüzgâr güneye esiyor. Dumanı ne tarafa gider?",
+      "Elektrikli trenin dumanı olmaz."
+    ],
+    [
+      "Üç elman var ve ikisini alıyorsun. Senin elinde kaç elma vardır?",
+      "2 elma (aldığın elmalar senin elindedir)."
+    ],
+    [
+      "Bir doktor sana 3 hap veriyor ve her yarım saatte bir tane içmeni söylüyor. Tüm hapları bitirmen ne kadar sürer?",
+      "1 saat (0., 30. ve 60. dakikalarda içilir)."
+    ],
+    [
+      "İçinde hiç su bulunmayan ama üzerinde gemilerin gezdiği yer neresidir?",
+      "Harita."
+    ],
+    [
+      "Hangi kelime sözlükte daima 'yanlış' yazılır?",
+      "'Yanlış' kelimesi."
+    ],
+    [
+      "Geceleri çağrılmadan gelir, gündüzleri çalınmadan kaybolur. Nedir?",
+      "Yıldızlar."
+    ],
+    [
+      "Bir horoz çatının tam tepesine yumurtlarsa yumurta hangi tarafa yuvarlanır?",
+      "Horozlar yumurtlamaz."
+    ],
+    [
+      "İki baba ve iki oğul balık tutmaya gider, toplam 3 balık yakalarlar ve herkes 1 balık yer. Nasıl olur?",
+      "Dede, baba ve oğul — toplam 3 kişidirler."
+    ],
+    [
+      "Sana ait olduğu hâlde başkalarının senden daha çok kullandığı şey nedir?",
+      "Adın."
+    ],
+    [
+      "Ağırlığı yok, gözle görülmez ama bir fıçıya konduğunda fıçıyı hafifletir. Nedir?",
+      "Delik."
+    ],
+    [
+      "Bir salyangoz 10 metrelik kuyunun dibinde. Gündüz 3 m tırmanıp gece 2 m kayıyor. Kaç günde çıkar?",
+      "8. günün gündüzünde (7 günde 7 m'ye ulaşır, 8. gün 3 m çıkıp kurtulur)."
+    ],
+    [
+      "Üstünde yürürsün, altında yatarsın, her gün görürsün ama hiç dokunamazsın. Nedir?",
+      "Gölge."
+    ],
+    [
+      "Bir bilgisayarın en çok üşüdüğü an hangisidir?",
+      "Pencereleri (Windows) açık unuttuğunda."
+    ],
+    [
+      "1 kg demir mi daha ağırdır, 1 kg pamuk mu?",
+      "İkisi de aynı ağırlıktadır (1 kg)."
+    ],
+    [
+      "Bir sayıyı 2 ile çarpıp 10 ekledim, sonra 2'ye bölüp ilk sayıyı çıkardım. Sonuç her zaman kaç çıkar?",
+      "Her zaman 5 çıkar."
+    ],
+    [
+      "Dünyanın etrafını dolaşır ama hep köşede kalır. Nedir?",
+      "Posta pulu."
+    ],
+    [
+      "Gelecekten gelir ama hiçbir zaman 'bugün' olmaz. Nedir?",
+      "Yarın."
+    ],
+    [
+      "Karanlık bir odadasın; elinde 1 kibrit, odada 1 mum, 1 gaz lambası ve 1 soba var. Önce hangisini yakarsın?",
+      "Önce kibriti yakarsın."
+    ],
+    [
+      "İki kişi satranç oynuyor. 5 oyun yapıyorlar ve ikisi de 3'er oyun kazanıyor, beraberlik yok. Nasıl olur?",
+      "Birbirleriyle değil, farklı rakiplerle oynamışlardır."
+    ],
+    [
+      "İçine ne koyarsan koy, asla dolmayan şey nedir?",
+      "Elek / Süzgeç."
+    ],
+    [
+      "Anahtarları var ama hiçbir kapıyı açmaz, alanı var ama odası yok. Nedir?",
+      "Klavye."
+    ],
+    [
+      "Gözü var ama göremez, ucu sivridir ama yazamaz. Nedir?",
+      "İğne."
+    ],
+    [
+      "Bacakları var ama yürüyemez, sırtı var ama yatamaz. Nedir?",
+      "Sandalye."
+    ],
+    [
+      "Ne kadar hızlı koşarsan koş asla yakalayamayacağın şey nedir?",
+      "Kendi gölgen."
+    ],
+    [
+      "Bir kitapta 1'den 100'e kadar sayfa numaraları yazılırken 9 rakamı kaç kez kullanılır?",
+      "20 kez (9, 19, ..., 89 ve 90'dan 99'a kadar)."
+    ],
+    [
+      "Yüzü var ama gözü yok, kolları var ama yürüyemez, durmadan çalışır. Nedir?",
+      "Saat."
+    ],
+    [
+      "Bir ağaçta 10 kuş var. Biri uçup giderse geriye kaç kuş kalır?",
+      "9 kuş (diğerleri korkup kaçmadıysa)."
+    ],
+    [
+      "Hem başı hem sonu olan ama ortası olmayan şey nedir?",
+      "Halka / Çember."
+    ],
+    [
+      "Suyla yıkanınca küçülen, kullanıldıkça eriyen şey nedir?",
+      "Sabun."
+    ],
+    [
+      "Sadece tek bir rengi vardır ama tek bir boyutu yoktur; güneşte büyür, karanlıkta kaybolur. Nedir?",
+      "Gölge."
+    ],
+    [
+      "Bir odanın 4 köşesi var. Her köşede 1 kedi oturuyor, her kedinin karşısında 3 kedi var. Odada toplam kaç kedi vardır?",
+      "4 kedi."
+    ],
+    [
+      "Yazın giyinir, kışın soyunur. Nedir?",
+      "Ağaç."
+    ],
+    [
+      "Bir sayının yarısının yarısı 5 ise bu sayı kaçtır?",
+      "20."
+    ],
+    [
+      "Hangi ayakkabı asla giyilmez?",
+      "At nalı (veya kâğıt/resim ayakkabı)."
+    ],
+    [
+      "İki ucu var, ortası yok; ne kadar uzarsa uzasın bitmez. Nedir?",
+      "Sayı doğrusu / Çember."
+    ],
+    [
+      "Bir çiftçinin 17 koyunu vardı, 9'u hariç hepsi kaçtı. Çiftçinin kaç koyunu kaldı?",
+      "9 koyunu kaldı."
+    ],
+    [
+      "Hiçbir zaman sorulmaz ama hep cevaplanır. Nedir?",
+      "Kapı zili / Telefon."
+    ],
+    [
+      "Kırıldığında ses çıkarmayan ama herkesi üzen şey nedir?",
+      "Verilen söz / Kalp."
+    ],
+    [
+      "Bir kova suyun içine ne koyarsan kova hafifler?",
+      "Delik."
+    ],
+    [
+      "Aynı anda hem İstanbul'da hem Ankara'da bulunabilen şey nedir?",
+      "'A' harfi."
+    ],
+    [
+      "Beş makine 5 dakikada 5 parça üretiyorsa, 100 makine 100 parçayı kaç dakikada üretir?",
+      "5 dakikada."
+    ],
+    [
+      "Bir nilüfer yaprağı her gün 2 katına çıkarak gölü 48 günde kaplıyor. Gölün yarısını kaçıncı günde kaplar?",
+      "47. günde."
+    ],
+    [
+      "Hangi bardaktan su içilmez?",
+      "Dolu olmayan (boş) bardaktan."
+    ],
+    [
+      "Dört tekerleği var, sinekleri çok sever. Nedir?",
+      "Çöp kamyonu."
+    ],
+    [
+      "Ben giderim o gider, üstümde gölge eder. Nedir?",
+      "Şemsiye."
+    ],
+    [
+      "İki basamaklı en büyük sayı ile en küçük sayının farkı kaçtır?",
+      "89 (99 - 10)."
+    ],
+    [
+      "Kendi ışığı yoktur ama geceleri dünyayı aydınlatır. Nedir?",
+      "Ay."
+    ],
+    [
+      "Hiçbir dili bilmez ama dünyadaki tüm dilleri konuşur. Nedir?",
+      "Yankı."
+    ]
+  ],
+  "ozel_sozler": [
+    [
+      "Eğitimdir ki bir milleti ya hür, bağımsız, şanlı, yüksek bir topluluk hâlinde yaşatır; ya da esaret ve sefalete terk eder.",
+      "Mustafa Kemal Atatürk"
+    ],
+    [
+      "Hayatta en hakiki mürşit ilimdir, fendir.",
+      "Mustafa Kemal Atatürk"
+    ],
+    [
+      "Yalnız tek bir şeye ihtiyacımız vardır: Çalışkan olmak.",
+      "Mustafa Kemal Atatürk"
+    ],
+    [
+      "Vatanını en çok seven, görevini en iyi yapandır.",
+      "Mustafa Kemal Atatürk"
+    ],
+    [
+      "İlim ilim bilmektir, ilim kendin bilmektir.",
+      "Yunus Emre"
+    ],
+    [
+      "Bana bir harf öğretenin kırk yıl kölesi olurum.",
+      "Hz. Ali"
+    ],
+    [
+      "Çok çalışmak, azim ve sabır bilimsel başarının en sağlam temelidir.",
+      "Prof. Dr. Aziz Sancar"
+    ],
+    [
+      "Bilim ve sanat takdir edilmediği yerden göç eder.",
+      "İbn-i Sina"
+    ],
+    [
+      "Okumak, düşünmek ve üretmek bir milletin yükseliş anahtarıdır.",
+      "Prof. Dr. Fuat Sezgin"
+    ],
+    [
+      "Bilgi paylaşıldıkça çoğalan en kıymetli hazinedir.",
+      "Farabi"
+    ],
+    [
+      "Matematik ve bilim, insan aklının evreni anlama dilidir.",
+      "Ord. Prof. Dr. Cahit Arf"
+    ],
+    [
+      "Gelecek, bugün hazırlananlara aittir; her ders yeni bir ufuk açar.",
+      "MEB Eğitim Vizyonu"
+    ],
+    [
+      "Disiplinli çalışma ve merak, mesleki ustalık ile bilimsel başarının kapısını açar.",
+      "Bilişim Teknolojileri Alanı"
+    ],
+    [
+      "Dün zekiydim, dünyayı değiştirmek istedim; bugün bilgeyim, kendimi değiştiriyorum.",
+      "Mevlânâ Celâleddîn-i Rûmî"
+    ],
+    [
+      "Gözlem, deney ve merak olmadan gerçek öğrenme gerçekleşmez.",
+      "Ali Kuşçu"
+    ],
+    [
+      "Bugünün küçük adımları, yarının büyük başarılarını inşa eder.",
+      "MEB Eğitim Vizyonu"
+    ],
+    [
+      "Erdem, değer ve eylem bütünlüğüyle yetişen gençlik yarının güvencesidir.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Bilgiyi ahlakla, beceriyi sorumlulukla birleştirmek gerçek başarının temelidir.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Eline, beline, diline sahip ol; işini sağlam yap, sözünde dur.",
+      "Ahi Evran"
+    ],
+    [
+      "İlimden gidilmeyen yolun sonu karanlıktır.",
+      "Hacı Bektaş-ı Veli"
+    ],
+    [
+      "Âlemlerin en hayırlısı, insanlara en faydalı olandır.",
+      "Kültürel Değerlerimiz"
+    ],
+    [
+      "Zamanını iyi yöneten, geleceğini kendi elleriyle şekillendirir.",
+      "MEB Eğitim Vizyonu"
+    ],
+    [
+      "Teknolojiyi bilinçli, etik ve üretken biçimde kullanmak çağımızın en önemli sorumluluğudur.",
+      "Bilişim Teknolojileri Alanı"
+    ],
+    [
+      "Bir işi sevgi ve özenle yapmak, ustalığın ilk adımıdır.",
+      "Ahi Evran"
+    ],
+    [
+      "Sabır, gayret ve dürüstlükle açılmayacak hiçbir kapı yoktur.",
+      "Türk Atasözü"
+    ],
+    [
+      "Kitaplar, insanlığın ortak hafızası ve geleceğe uzanan en sağlam köprüdür.",
+      "Prof. Dr. Fuat Sezgin"
+    ],
+    [
+      "Başarı, tesadüf değil; planlı çalışma ve kararlılığın sonucudur.",
+      "Prof. Dr. Aziz Sancar"
+    ],
+    [
+      "Soru sormaktan çekinmeyen zihin, keşfetmeye en yakın zihindir.",
+      "Ord. Prof. Dr. Cahit Arf"
+    ],
+    [
+      "Kendine yapılmasını istemediğini başkasına yapma; saygı ve nezaket ortak dilimizdir.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Bir mum diğer bir mumu tutuşturmakla ışığından bir şey kaybetmez.",
+      "Mevlânâ Celâleddîn-i Rûmî"
+    ],
+    [
+      "Mesleğini en iyi şekilde icra etmek, ülkeye yapılan en büyük hizmettir.",
+      "Mesleki ve Teknik Eğitim"
+    ],
+    [
+      "Doğayı korumak, enerjiyi tasarruflu kullanmak gelecek nesillere borcumuzdur.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Empati, yardımlaşma ve dayanışma güçlü bir toplumun temel taşlarıdır.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Kendi dilini güzel konuşmak ve korumak, kültürüne sahip çıkmaktır.",
+      "Karamanoğlu Mehmet Bey"
+    ],
+    [
+      "Her yeni gün, yeni bir bilgi öğrenmek ve kendini geliştirmek için bir fırsattır.",
+      "MEB Eğitim Vizyonu"
+    ],
+    [
+      "Dürüstlük en büyük erdem, güven ise en değerli kazanımdır.",
+      "Ahi Evran"
+    ],
+    [
+      "Hayal gücü bilgiyle birleştiğinde yenilik ve icat doğar.",
+      "Bilişim Teknolojileri Alanı"
+    ],
+    [
+      "Başkalarının hakkına saygı göstermek, özgürlüğün en temel şartıdır.",
+      "Türkiye Yüzyılı Maarif Modeli"
+    ],
+    [
+      "Zorluklar, azimle çalışan insanlar için birer basamaktır.",
+      "Mehmet Akif Ersoy"
+    ],
+    [
+      "İnsan, öğrendiklerini hayata geçirdiği ölçüde olgunlaşır.",
+      "Farabi"
+    ]
+  ],
+  "ozel_gunler": {
+    "01-01": [
+      "YENİ YIL",
+      "Sağlık, başarı ve verimli bir öğrenim yılı dileriz."
+    ],
+    "02-28": [
+      "SİVİL SAVUNMA GÜNÜ",
+      "Bilinçli toplum, güvenli gelecek: Afetlere karşı her zaman hazırlıklı olalım."
+    ],
+    "03-08": [
+      "8 MART DÜNYA KADINLAR GÜNÜ",
+      "Dünyada her şey kadının eseridir. — Mustafa Kemal Atatürk"
+    ],
+    "03-12": [
+      "12 MART İSTİKLÂL MARŞI'NIN KABULÜ",
+      "Allah bu millete bir daha İstiklâl Marşı yazdırmasın. — Mehmet Akif Ersoy"
+    ],
+    "03-18": [
+      "18 MART ÇANAKKALE ZAFERİ VE ŞEHİTLERİ ANMA GÜNÜ",
+      "Çanakkale geçilmez! Aziz şehitlerimizi rahmet, minnet ve saygıyla anıyoruz."
+    ],
+    "03-21": [
+      "NEVRUZ BAYRAMI VE ORMAN HAFTASI",
+      "Doğayı koruyalım, geleceğe nefes olalım. Baharın gelişi kutlu olsun."
+    ],
+    "03-27": [
+      "DÜNYA TİYATROLAR GÜNÜ",
+      "Sanatsız kalan bir milletin hayat damarlarından biri kopmuş demektir. — Mustafa Kemal Atatürk"
+    ],
+    "04-02": [
+      "DÜNYA OTİZM FARKINDALIK GÜNÜ",
+      "Farkındalıkla engelleri aşar, sevgi ve anlayışla güçleniriz."
+    ],
+    "04-07": [
+      "DÜNYA SAĞLIK GÜNÜ",
+      "Sağlam kafa sağlam vücutta bulunur. Sağlıklı yaşam, başarılı eğitimin temelidir."
+    ],
+    "04-23": [
+      "23 NİSAN ULUSAL EGEMENLİK VE ÇOCUK BAYRAMI",
+      "Egemenlik, kayıtsız şartsız milletindir! 23 Nisan kutlu olsun."
+    ],
+    "05-01": [
+      "EMEK VE DAYANIŞMA GÜNÜ",
+      "Alın teri ve emeğin değerini bilen, üreten bir gençlik geleceğimizin teminatıdır."
+    ],
+    "05-19": [
+      "19 MAYIS ATATÜRK'Ü ANMA, GENÇLİK VE SPOR BAYRAMI",
+      "Bütün ümidim gençliktedir! — Mustafa Kemal Atatürk"
+    ],
+    "05-29": [
+      "İSTANBUL'UN FETHİ",
+      "Fatih Sultan Mehmet ve kahraman ecdadımızı saygı ve rahmetle anıyoruz."
+    ],
+    "06-05": [
+      "DÜNYA ÇEVRE GÜNÜ",
+      "Temiz bir çevre, yaşanabilir bir gelecek için doğamızı koruyalım."
+    ],
+    "07-15": [
+      "15 TEMMUZ DEMOKRASİ VE MİLLÎ BİRLİK GÜNÜ",
+      "Millî iradeye sahip çıkan aziz şehitlerimizi rahmet ve minnetle anıyoruz."
+    ],
+    "08-30": [
+      "30 AĞUSTOS ZAFER BAYRAMI",
+      "Büyük Zafer'in gururuyla Başkomutan Gazi Mustafa Kemal Atatürk ve kahramanlarımızı saygıyla anıyoruz."
+    ],
+    "09-19": [
+      "GAZİLER GÜNÜ",
+      "Vatan uğruna fedakârlık gösteren tüm gazilerimize minnet ve şükranla."
+    ],
+    "09-26": [
+      "TÜRK DİL BAYRAMI",
+      "Türkçe, milletimizin kalbi ve zihnidir. Dilimizi özenle koruyup geliştirelim."
+    ],
+    "10-04": [
+      "HAYVANLARI KORUMA GÜNÜ",
+      "Dünyayı paylaştığımız tüm canlılara merhamet ve sorumlulukla yaklaşalım."
+    ],
+    "10-29": [
+      "29 EKİM CUMHURİYET BAYRAMI",
+      "Cumhuriyet, fikren, ilmen, fennen, bedenen kuvvetli ve yüksek karakterli muhafızlar ister. — Mustafa Kemal Atatürk"
+    ],
+    "11-10": [
+      "10 KASIM ATATÜRK'Ü ANMA GÜNÜ",
+      "Cumhuriyetimizin kurucusu Gazi Mustafa Kemal Atatürk'ü saygı, özlem ve minnetle anıyoruz."
+    ],
+    "11-20": [
+      "DÜNYA ÇOCUK HAKLARI GÜNÜ",
+      "Her çocuk sevgi, güven ve nitelikli eğitimle büyümeyi hak eder."
+    ],
+    "11-24": [
+      "24 KASIM ÖĞRETMENLER GÜNÜ",
+      "Öğretmenler! Yeni nesil sizin eseriniz olacaktır. — Mustafa Kemal Atatürk"
+    ],
+    "12-03": [
+      "3 ARALIK DÜNYA ENGELLİLER GÜNÜ",
+      "En büyük engel sevgisizliktir. Birlikte daha güçlü, erişilebilir bir toplum inşa edelim."
+    ],
+    "12-05": [
+      "TÜRK KADININA SEÇME VE SEÇİLME HAKKI VERİLİŞİ",
+      "Eşit haklar ve güçlü demokrasi yolunda tarihî bir dönüm noktası."
+    ],
+    "12-10": [
+      "DÜNYA İNSAN HAKLARI GÜNÜ",
+      "İnsan onuruna saygı, adalet ve eşitlik ortak geleceğimizin güvencesidir."
+    ],
+    "12-27": [
+      "MEHMET AKİF ERSOY'U ANMA GÜNÜ",
+      "Millî şairimiz Mehmet Akif Ersoy'u rahmet, saygı ve minnetle anıyoruz."
+    ]
+  },
+  "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
   "ders_araliklari": [
     [
       "08:30",
@@ -61,5 +585,21 @@
       "17:30",
       "11. Ders"
     ]
-  ]
+  ],
+  "yonetici_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
+  "kilit_giris_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
+  "kilit_acma_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
+  "sifre_ayni_mi": true,
+  "yetkili_kullanicilar": [
+    "etapadmin",
+    "etap-yetkili",
+    "yetkili",
+    "root"
+  ],
+  "egitim_kullanicilari": [
+    "*"
+  ],
+  "duyuru_baslangic": "",
+  "duyuru_bitis": "",
+  "imza_sha256": "a6dbc38ffcc0e321c5d4c3aca9fd4cfbc86d15a40ea0c05f82228e596b1584a3"
 }
