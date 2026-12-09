@@ -10,9 +10,18 @@
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
   "kayan_yazi_ofset_px": 0,
+  "yayin_ortami": "derste",
+  "yayin_baslangic": "",
+  "yayin_bitis": "",
+  "yayin_bitis_modu": "tarih_saat",
   "medya_url": "",
   "medya_tipi": "",
   "medya_modu": "her_zaman",
+  "medya_baslangic": "",
+  "medya_bitis": "",
+  "medya_bitis_modu": "tarih_saat",
+  "link_url": "",
+  "youtube_url": "",
   "gunluk_ders_programlari": {},
   "ozel_bilmeceler": [
     [
@@ -601,5 +610,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "b55aba0eca8b314ca912f3d91b73c8c4f657bff3e11fddb989f476d12dfd3aec"
+  "imza_sha256": "47c6e9668c7d731d8762f02d676f1a7c1e42d55999d9e23e853e5f933b89ca14"
 }
