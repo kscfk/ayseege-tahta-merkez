@@ -1,13 +1,4 @@
 {
-  "kurallar": [
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "kayan_yazi": "[1dk] Denem Yazısı",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -100
-    }
-  ],
-  "imza_sha256": "cc0172aea1069d19313bcbd230ec60bf5fa6aff0c698b68a5d4432bb2fe2d597"
+  "kurallar": [],
+  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
 }
