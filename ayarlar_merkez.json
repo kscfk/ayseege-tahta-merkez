@@ -9,7 +9,7 @@
   "duyuru": "",
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
-  "kayan_yazi_ofset_px": -50,
+  "kayan_yazi_ofset_px": -100,
   "medya_url": "",
   "medya_tipi": "",
   "medya_modu": "her_zaman",
@@ -601,5 +601,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "a6dbc38ffcc0e321c5d4c3aca9fd4cfbc86d15a40ea0c05f82228e596b1584a3"
+  "imza_sha256": "19201b85980a108b49436508ae9f8fdd488d61c466fd665560eb40c22ea46506"
 }
