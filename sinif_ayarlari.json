@@ -4,22 +4,6 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "",
-      "medya_tipi": "belge",
-      "medya_adi": "",
-      "medya_aksiyon": "ac",
-      "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 14:56",
-      "medya_bitis": "2026-12-15 14:59",
-      "medya_bitis_modu": "tarih_saat",
-      "link_url": "",
-      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
-      "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
-    },
-    {
-      "hedef": [
-        "BTA"
-      ],
       "kayan_yazi": "[2026-12-15 15:00 | 1dk] Github işlemlerini unutmayın..!",
       "kayan_yazi_konum": "alt",
       "kayan_yazi_ofset_px": 0,
@@ -27,7 +11,23 @@
       "yayin_baslangic": "2026-12-15 15:00",
       "yayin_bitis": "1dk",
       "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "medya_url": "",
+      "medya_tipi": "belge",
+      "medya_adi": "",
+      "medya_aksiyon": "ac",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-15 15:04",
+      "medya_bitis": "2026-12-15 15:07",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "",
+      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
     }
   ],
-  "imza_sha256": "49a2e82e6b826c7936e669e01725038a18824fdc5cb9535faee3f358a65a21eb"
+  "imza_sha256": "5cb1c9dcd84c22707aa410c5fa2119e4f2715769c3683f93feb3deab3d82f747"
 }
