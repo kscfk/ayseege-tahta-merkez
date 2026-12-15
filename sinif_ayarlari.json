@@ -4,17 +4,17 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_135716_Izlenecek.txt",
+      "medya_url": "",
       "medya_tipi": "belge",
-      "medya_adi": "İzlenecek.txt",
+      "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 14:00",
-      "medya_bitis": "2026-12-15 14:05",
+      "medya_baslangic": "2026-12-15 14:13",
+      "medya_bitis": "2026-12-15 14:20",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "",
-      "youtube_url": ""
+      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs"
     }
   ],
-  "imza_sha256": "aa12375357dff8652be2e702febc22eb4471b500cd2a9c9771f33a15a84a0dff"
+  "imza_sha256": "4421028605c3c82e8ec729b169a316c530500bfc8a18bdb6ea7cc5e14956f7e7"
 }
