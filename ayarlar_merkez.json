@@ -538,7 +538,10 @@
       "Millî şairimiz Mehmet Akif Ersoy'u rahmet, saygı ve minnetle anıyoruz."
     ]
   },
-  "silinecek_dosyalar": [],
+  "silinecek_dosyalar": [
+    "20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
+    "11_Web_Tabanli_Uygulama_Gelistirme.pdf"
+  ],
   "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
   "ders_araliklari": [
     [
@@ -612,5 +615,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "2603d65220babd0c967642a99a1a6dffc251bf381b8c054fd037d3a0be232963"
+  "imza_sha256": "18b90764b4b90238a6a062b405ee59af8e727f1f38681966568fda05bcf20d28"
 }
