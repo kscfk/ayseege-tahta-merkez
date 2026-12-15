@@ -4,18 +4,14 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_144234_Izlenecek.txt",
-      "medya_tipi": "belge",
-      "medya_adi": "İzlenecek.txt",
-      "medya_aksiyon": "ac",
-      "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 14:45",
-      "medya_bitis": "2026-12-15 14:52",
-      "medya_bitis_modu": "tarih_saat",
-      "link_url": "",
-      "youtube_url": "",
-      "link_aciklama": ""
+      "kayan_yazi": "[2026-12-15 14:50 | 3dk] Github kayıt ve çalışma yükleme işlemlerini yapmayı Unutmayınız..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-15 14:50",
+      "yayin_bitis": "3dk",
+      "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "fc262f305d1d90fa38a79fb26bb0a923ad70a76e3d819d2e5fea677bf42e8abd"
+  "imza_sha256": "389a4ad2d6c376cc15020badf6752628201769ca0b853458c70ff8f0b0812416"
 }
