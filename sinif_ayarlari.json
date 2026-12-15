@@ -9,13 +9,13 @@
       "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 15:25",
-      "medya_bitis": "2026-12-15 15:27",
+      "medya_baslangic": "2026-12-15 15:33",
+      "medya_bitis": "2026-12-15 15:35",
       "medya_bitis_modu": "tarih_saat",
-      "link_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "link_url": "https://www.youtube.com/watch?v=0QqqOg3Ldcw",
       "youtube_url": "",
-      "link_aciklama": "Deneme"
+      "link_aciklama": "Github İşlemleri"
     }
   ],
-  "imza_sha256": "4526f30518ceb9dd84d109e5867feae8ee1863790ed4d7081c279fadf8668ff8"
+  "imza_sha256": "d40892136c4457f175375fe7782944890685750d8b097f7f7ed884086e1964cc"
 }
