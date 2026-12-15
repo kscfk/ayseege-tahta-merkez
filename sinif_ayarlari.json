@@ -4,30 +4,14 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-15 15:44 | 2026-12-15 15:46] Github işlemlerinizi yapmayı unutmayın..! 11 Bilişim Sınıfı",
+      "kayan_yazi": "[2026-12-15 15:50 | 2026-12-15 15:52] Github işlemlerinizi yapmayı unutmayın..! 11 Bilişim Sınıfı",
       "kayan_yazi_konum": "orta",
       "kayan_yazi_ofset_px": -30,
       "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-15 15:44",
-      "yayin_bitis": "2026-12-15 15:46",
+      "yayin_baslangic": "2026-12-15 15:50",
+      "yayin_bitis": "2026-12-15 15:52",
       "yayin_bitis_modu": "tarih_saat"
-    },
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
-      "medya_tipi": "belge",
-      "medya_adi": "",
-      "medya_aksiyon": "ac",
-      "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 15:45",
-      "medya_bitis": "2026-12-15 15:47",
-      "medya_bitis_modu": "tarih_saat",
-      "link_url": "https://www.youtube.com/watch?v=0QqqOg3Ldcw",
-      "youtube_url": "",
-      "link_aciklama": "Github İşlemleri"
     }
   ],
-  "imza_sha256": "ed5167ce838163bcc8edbf4b743caf666786e7372a5601faefa04c5a116c7fb6"
+  "imza_sha256": "16248c3d83547ed2f7c63aeb9242e3a8789345a736ddb5e0487df6a4cda0f0a0"
 }
