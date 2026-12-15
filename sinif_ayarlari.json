@@ -1,4 +1,11 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "11-A"
+      ],
+      "cikis_kapatma_saati": "15:55"
+    }
+  ],
+  "imza_sha256": "05d763ce0d29e4ff1d975940fbe72ded73a78ada78653451722d5a0254200b5a"
 }
