@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.17"
+SURUM = "19.18"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -2438,8 +2438,8 @@ class AkilliTahtaKilidi:
         threading.Thread(target=_is, daemon=True).start()
     def _baglanti_bildirim_karti_olustur(self):
         t = self.tema
-        w, h = 420, 148
-        x = max(12, self.ekran_w - w - 22)
+        w, h = 630, 224
+        x = max(12, self.ekran_w - w - 24)
         y = max(12, self.ekran_h - h - 50)
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
@@ -2449,63 +2449,78 @@ class AkilliTahtaKilidi:
         pencere.geometry(f"{w}x{h}+{x}+{y}")
 
         cerceve = tk.Frame(
-            pencere, bg=t["BG_KART"], highlightbackground=t["VURGU"], highlightthickness=2, padx=14, pady=10
+            pencere, bg=t["BG_KART"], highlightbackground=t["VURGU"], highlightthickness=3, padx=20, pady=16
         )
         cerceve.pack(fill="both", expand=True)
 
+        # Üst kısım: Açıklama metni (belirgin ve büyük) + sağ üstte kapatma butonu
         ust_row = tk.Frame(cerceve, bg=t["BG_KART"])
-        ust_row.pack(fill="x")
-        baslik = tk.Label(
-            ust_row, text="🔗 Web Bağlantısı", font=("DejaVu Sans", 11, "bold"), fg=t["VURGU"], bg=t["BG_KART"], anchor="w"
+        ust_row.pack(fill="x", pady=(0, 10))
+        aciklama_lbl = tk.Label(
+            ust_row,
+            text="🔗 Web Bağlantısı",
+            font=("DejaVu Sans", 16, "bold"),
+            fg="#FFFFFF",
+            bg=t["BG_KART"],
+            anchor="nw",
+            justify="left",
+            wraplength=525,
         )
-        baslik.pack(side="left", fill="x", expand=True)
+        aciklama_lbl.pack(side="left", fill="x", expand=True, padx=(0, 10))
         tk.Button(
             ust_row,
             text="✕",
             command=self._baglanti_kart_kapat_tiklandi,
-            font=("DejaVu Sans", 9, "bold"),
+            font=("DejaVu Sans", 13, "bold"),
             fg="#FFFFFF",
-            bg="#EF4444",
-            activebackground="#F87171",
+            bg="#DC2626",
+            activebackground="#EF4444",
             relief="flat",
-            padx=7,
-            pady=1,
+            padx=11,
+            pady=3,
             cursor="hand2",
-        ).pack(side="right")
+        ).pack(side="right", anchor="ne")
 
-        aciklama_lbl = tk.Label(
-            cerceve,
-            text="",
-            font=("DejaVu Sans", 10, "bold"),
-            fg=t["METIN"],
-            bg=t["BG_KART"],
-            anchor="w",
-            justify="left",
-            wraplength=384,
-        )
-        aciklama_lbl.pack(fill="x", pady=(6, 6))
+        # Ayırıcı vurgu çizgisi
+        ayirici = tk.Frame(cerceve, bg=t["VURGU"], height=2)
+        ayirici.pack(fill="x", pady=(0, 12))
 
+        # Alt kısım: Tıklanabilir belirgin link
         url_lbl = tk.Label(
             cerceve,
             text="",
-            font=("DejaVu Sans", 10, "bold", "underline"),
-            fg="#38BDF8",
+            font=("DejaVu Sans", 14, "bold", "underline"),
+            fg="#7DD3FC",
             bg=t["BG_KART"],
             anchor="w",
             justify="left",
-            wraplength=384,
+            wraplength=585,
             cursor="hand2",
         )
-        url_lbl.pack(fill="x", pady=(0, 2))
+        url_lbl.pack(fill="x", pady=(0, 6))
         url_lbl.bind("<Button-1>", lambda _e: self._baglanti_tarayicida_ac())
+
+        ipucu_lbl = tk.Label(
+            cerceve,
+            text="Tarayıcıda açmak için yukarıdaki bağlantıya tıklayın",
+            font=("DejaVu Sans", 11, "bold"),
+            fg="#94A3B8",
+            bg=t["BG_KART"],
+            anchor="w",
+            cursor="hand2",
+        )
+        ipucu_lbl.pack(fill="x")
+        ipucu_lbl.bind("<Button-1>", lambda _e: self._baglanti_tarayicida_ac())
 
         pencere.withdraw()
         self.baglanti_pencere = pencere
         self.baglanti_cerceve = cerceve
         self.baglanti_ust_row = ust_row
-        self.baglanti_baslik_lbl = baslik
+        self.baglanti_ayirici = ayirici
+        self.baglanti_baslik_lbl = aciklama_lbl
         self.baglanti_aciklama_lbl = aciklama_lbl
         self.baglanti_url_lbl = url_lbl
+        self.baglanti_ipucu_lbl = ipucu_lbl
 
     def _baglanti_tarayicida_ac(self):
         hedef_url = (self._aktif_baglanti_url or "").strip()
@@ -2580,17 +2595,18 @@ class AkilliTahtaKilidi:
 
         try:
             t = self.tema
-            renk = "#F59E0B" if youtube_mi else t["VURGU"]
-            baslik_txt = "▶ YouTube Videosu" if youtube_mi else "🔗 Web Bağlantısı"
-            aciklama_txt = aciklama or ("Videoyu açmak için aşağıdaki bağlantıya tıklayın:" if youtube_mi else "Sayfayı açmak için aşağıdaki bağlantıya tıklayın:")
-            kisaltilmis = hedef_url if len(hedef_url) <= 62 else (hedef_url[:59] + "...")
+            renk = "#F59E0B" if youtube_mi else "#38BDF8"
+            simge = "▶" if youtube_mi else "🔗"
+            ust_yazi = f"{simge}  {aciklama}" if aciklama else (f"{simge}  YouTube Videosu" if youtube_mi else f"{simge}  Web Bağlantısı")
+            kisaltilmis = hedef_url if len(hedef_url) <= 68 else (hedef_url[:65] + "...")
             self.baglanti_cerceve.config(bg=t["BG_KART"], highlightbackground=renk)
             self.baglanti_ust_row.config(bg=t["BG_KART"])
-            self.baglanti_baslik_lbl.config(text=baslik_txt, fg=renk, bg=t["BG_KART"])
-            self.baglanti_aciklama_lbl.config(text=aciklama_txt, fg=t["METIN"], bg=t["BG_KART"])
-            self.baglanti_url_lbl.config(text=kisaltilmis, fg="#38BDF8", bg=t["BG_KART"])
-            w, h = 420, 148
-            x = max(12, self.ekran_w - w - 22)
+            self.baglanti_ayirici.config(bg=renk)
+            self.baglanti_aciklama_lbl.config(text=ust_yazi, fg=renk if not aciklama else t["METIN"], bg=t["BG_KART"])
+            self.baglanti_url_lbl.config(text=kisaltilmis, fg="#38BDF8" if t["BG_KART"] != "#F8FAFC" else "#0284C7", bg=t["BG_KART"])
+            self.baglanti_ipucu_lbl.config(bg=t["BG_KART"], fg=t["ALT_METIN"])
+            w, h = 630, 224
+            x = max(12, self.ekran_w - w - 24)
             y = max(12, self.ekran_h - h - 50)
             self.baglanti_pencere.geometry(f"{w}x{h}+{x}+{y}")
             if not self.baglanti_pencere.winfo_viewable():
