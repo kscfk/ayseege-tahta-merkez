@@ -15,7 +15,19 @@
       "link_url": "",
       "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
       "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
+    },
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "kayan_yazi": "[2026-12-15 15:00 | 1dk] Github işlemlerini unutmayın..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-15 15:00",
+      "yayin_bitis": "1dk",
+      "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "3ef0a99e52f459ed436654da4948d32ebd2657fd2ce454c60267d68c144fb16b"
+  "imza_sha256": "49a2e82e6b826c7936e669e01725038a18824fdc5cb9535faee3f358a65a21eb"
 }
