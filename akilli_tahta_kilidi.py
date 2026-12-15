@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.14"
+SURUM = "19.15"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -150,6 +150,8 @@ VARSAYILAN_AYARLAR = {
     "yayin_bitis_modu": "tarih_saat",
     "medya_url": "",
     "medya_tipi": "",
+    "medya_adi": "",
+    "medya_aksiyon": "ac",
     "medya_modu": "her_zaman",
     "medya_baslangic": "",
     "medya_bitis": "",
@@ -396,7 +398,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "sabah_acilis_izni", "otomatik_acilis_aktif", "otomatik_acilis_saati",
         "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
-        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "gunluk_ders_programlari", "sifre_ayni_mi",
+        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler",
         "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
@@ -427,7 +429,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     izinli_alanlar = (
         "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
-        "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "uyari_saniye",
+        "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "uyari_saniye",
         "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -770,6 +772,8 @@ def ayarlari_yukle() -> dict:
         "yayin_bitis_modu": "tarih_saat",
         "medya_url": VARSAYILAN_AYARLAR["medya_url"],
         "medya_tipi": VARSAYILAN_AYARLAR["medya_tipi"],
+        "medya_adi": "",
+        "medya_aksiyon": "ac",
         "medya_modu": "her_zaman",
         "medya_baslangic": "",
         "medya_bitis": "",
@@ -2499,36 +2503,39 @@ class AkilliTahtaKilidi:
             try:
                 ctx = ssl.create_default_context()
                 parca = urllib.parse.urlsplit(medya_url)
-                ham_ad = urllib.parse.unquote(os.path.basename(parca.path))
-                uzanti = os.path.splitext(ham_ad)[1].lower() or (".mp4" if medya_tipi == "video" else ".png")
+                orj_ad = (self.ayarlar.get("medya_adi") or "").strip()
+                ham_ad = orj_ad or urllib.parse.unquote(os.path.basename(parca.path))
+                uzanti = os.path.splitext(ham_ad)[1].lower() or os.path.splitext(parca.path)[1].lower() or (".mp4" if medya_tipi == "video" else ".png")
                 belge_uzantilari = (".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx", ".pdf", ".odt", ".ods", ".odp", ".txt", ".rtf")
                 video_uzantilari = (".mp4", ".webm", ".mkv", ".avi", ".mov")
                 belge_mi = (uzanti in belge_uzantilari) or ("belge" in medya_tipi)
                 video_mu = (uzanti in video_uzantilari) or (medya_tipi == "video")
+                aksiyon = (self.ayarlar.get("medya_aksiyon") or "ac").strip().lower()
 
                 if belge_mi:
                     masaustu = os.path.join(os.path.expanduser("~"), "Masaüstü")
                     if not os.path.isdir(masaustu):
                         masaustu = os.path.join(os.path.expanduser("~"), "Desktop")
                     hedef_dizin = masaustu if os.path.isdir(masaustu) else tempfile.gettempdir()
-                    temiz_ad = re.sub(r"[^\w.\- ]+", "_", ham_ad) if ham_ad else f"belge{uzanti}"
+                    temiz_ad = re.sub(r'[\\/:*?"<>|]+', "_", ham_ad) if ham_ad else f"belge{uzanti}"
                     hedef = os.path.join(hedef_dizin, temiz_ad)
                 else:
                     hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
 
                 if not os.path.exists(hedef):
                     req = urllib.request.Request(medya_url, headers={"User-Agent": f"AyseEgeTahtaMedya/{SURUM}"})
-                    with urllib.request.urlopen(req, timeout=25, context=ctx) as resp, open(hedef, "wb") as f_out:
+                    with urllib.request.urlopen(req, timeout=30, context=ctx) as resp, open(hedef, "wb") as f_out:
                         shutil.copyfileobj(resp, f_out)
 
                 if belge_mi:
-                    if os.name == "nt":
-                        os.startfile(hedef)
-                    else:
-                        for acici in ("xdg-open", "libreoffice", "soffice", "evince", "okular"):
-                            if shutil.which(acici):
-                                subprocess.Popen([acici, hedef], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-                                break
+                    if aksiyon != "indir":
+                        if os.name == "nt":
+                            os.startfile(hedef)
+                        else:
+                            for acici in ("xdg-open", "evince", "okular", "atril", "libreoffice", "soffice"):
+                                if shutil.which(acici):
+                                    subprocess.Popen([acici, hedef], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                                    break
                 elif video_mu:
                     if os.name == "nt":
                         os.startfile(hedef)
@@ -2588,7 +2595,6 @@ class AkilliTahtaKilidi:
         self._duyuru_gorunumunu_guncelle(simdi)
         self._kayan_yazi_durumu_guncelle(simdi)
         self._medya_kontrol_et()
-        self._baglanti_ve_youtube_kontrol_et()
         self._baglanti_ve_youtube_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
