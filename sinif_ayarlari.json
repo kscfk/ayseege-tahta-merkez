@@ -16,18 +16,18 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "",
+      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
       "medya_tipi": "belge",
       "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 15:44",
-      "medya_bitis": "2026-12-15 15:46",
+      "medya_baslangic": "2026-12-15 15:45",
+      "medya_bitis": "2026-12-15 15:47",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "https://www.youtube.com/watch?v=0QqqOg3Ldcw",
       "youtube_url": "",
       "link_aciklama": "Github İşlemleri"
     }
   ],
-  "imza_sha256": "167f4776433781451a27fe9b1a5ba54861b9015856de71d5f945cdf336fe130e"
+  "imza_sha256": "ed5167ce838163bcc8edbf4b743caf666786e7372a5601faefa04c5a116c7fb6"
 }
