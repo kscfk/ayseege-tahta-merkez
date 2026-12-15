@@ -3,13 +3,13 @@
   "otomatik_acilis_aktif": false,
   "otomatik_acilis_saati": "08:29",
   "cikis_kapatma_saati": "17:30",
-  "uyari_saniye": 30,
+  "uyari_saniye": 20,
   "hafta_sonu_kilitli": false,
   "tema": "Obsidyen Koyu",
   "duyuru": "",
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
-  "kayan_yazi_ofset_px": -50,
+  "kayan_yazi_ofset_px": -60,
   "yayin_ortami": "derste",
   "yayin_baslangic": "",
   "yayin_bitis": "",
@@ -610,5 +610,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "08d2e4a01ae6fdfc7d57cf1f3912a8200aaff8bd98b071bd5ab8fa64b7208768"
+  "imza_sha256": "ea92f7a74e17ea659a0fc99a7a67110441fd2bfa87a320b13e7f834a35f78d1f"
 }
