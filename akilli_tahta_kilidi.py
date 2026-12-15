@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.15"
+SURUM = "19.16"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -163,6 +163,8 @@ VARSAYILAN_AYARLAR = {
     "ozel_bilmeceler": [],
     "ozel_sozler": [],
     "ozel_gunler": {},
+        "silinecek_dosyalar": [],
+    "silinecek_dosyalar": [],
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
@@ -399,7 +401,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
         "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "gunluk_ders_programlari", "sifre_ayni_mi",
-        "ozel_bilmeceler", "ozel_sozler", "ozel_gunler",
+        "ozel_bilmeceler", "ozel_sozler", "ozel_gunler", "silinecek_dosyalar",
         "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
     for alan in izinli_genel:
@@ -1107,9 +1109,16 @@ class AkilliTahtaKilidi:
         self.root.protocol("WM_DELETE_WINDOW", self.engelle)
         self._kisayollari_engelle()
         self.root.withdraw()
+        self.baglanti_pencere = None
+        self.baglanti_cerceve = None
+        self.baglanti_baslik_lbl = None
+        self.baglanti_url_lbl = None
+        self._aktif_baglanti_url = ""
+        self._kapatilan_baglanti_url = ""
         self._arayuzu_olustur()
         self._kilit_uyari_penceresi_olustur()
         self._kayan_yazi_penceresi_olustur()
+        self._baglanti_bildirim_karti_olustur()
         # Başlangıç durumu: Eğitim saati dışındaysa yetkili kullanıcı (Etap Yetkili) serbesttir, diğerleri anında kilitlenir!
         simdi = datetime.now()
         if self.manuel_kilit_aktif:
@@ -2424,28 +2433,72 @@ class AkilliTahtaKilidi:
             finally:
                 self._sinif_ota_calisiyor = False
         threading.Thread(target=_is, daemon=True).start()
-    def _baglanti_ve_youtube_kontrol_et(self):
-        simdi_dt = datetime.now()
-        goster_uygun, _beklemede = ortama_ve_zamana_uygun_mu(
-            simdi_dt,
-            self.ayarlar,
-            self.ayarlar.get("medya_modu") or self.ayarlar.get("yayin_ortami") or "derste",
-            self.ayarlar.get("medya_baslangic") or self.ayarlar.get("yayin_baslangic") or "",
-            self.ayarlar.get("medya_bitis") or self.ayarlar.get("yayin_bitis") or "",
-            self.ayarlar.get("medya_bitis_modu") or self.ayarlar.get("yayin_bitis_modu") or "tarih_saat",
+    def _baglanti_bildirim_karti_olustur(self):
+        t = self.tema
+        w, h = 390, 128
+        x = max(12, self.ekran_w - w - 22)
+        y = max(12, self.ekran_h - h - 84)
+        pencere = tk.Toplevel(self.root)
+        pencere.overrideredirect(True)
+        pencere.attributes("-topmost", True)
+        pencere.protocol("WM_DELETE_WINDOW", self._baglanti_kart_kapat_tiklandi)
+        pencere.configure(bg=t["BG_KART"])
+        pencere.geometry(f"{w}x{h}+{x}+{y}")
+
+        cerceve = tk.Frame(
+            pencere, bg=t["BG_KART"], highlightbackground=t["VURGU"], highlightthickness=2, padx=14, pady=10
         )
-        if not goster_uygun:
-            self._son_acilan_baglanti = ""
+        cerceve.pack(fill="both", expand=True)
+
+        baslik = tk.Label(
+            cerceve, text="🔗 Web Bağlantısı", font=("DejaVu Sans", 11, "bold"), fg=t["VURGU"], bg=t["BG_KART"], anchor="w"
+        )
+        baslik.pack(fill="x")
+
+        url_lbl = tk.Label(
+            cerceve, text="", font=("DejaVu Sans", 9), fg=t["METIN"], bg=t["BG_KART"], anchor="w", justify="left", wraplength=355
+        )
+        url_lbl.pack(fill="x", pady=(4, 8))
+
+        btn_f = tk.Frame(cerceve, bg=t["BG_KART"])
+        btn_f.pack(fill="x")
+        tk.Button(
+            btn_f,
+            text="🌐 Tarayıcıda Aç",
+            command=self._baglanti_tarayicida_ac,
+            font=("DejaVu Sans", 10, "bold"),
+            fg="#05070D",
+            bg="#22C55E",
+            activebackground="#4ADE80",
+            relief="flat",
+            padx=14,
+            pady=5,
+            cursor="hand2",
+        ).pack(side="left", padx=(0, 8))
+        tk.Button(
+            btn_f,
+            text="✕ Kapat",
+            command=self._baglanti_kart_kapat_tiklandi,
+            font=("DejaVu Sans", 10, "bold"),
+            fg="#FFFFFF",
+            bg="#EF4444",
+            activebackground="#F87171",
+            relief="flat",
+            padx=12,
+            pady=5,
+            cursor="hand2",
+        ).pack(side="right")
+
+        pencere.withdraw()
+        self.baglanti_pencere = pencere
+        self.baglanti_cerceve = cerceve
+        self.baglanti_baslik_lbl = baslik
+        self.baglanti_url_lbl = url_lbl
+
+    def _baglanti_tarayicida_ac(self):
+        hedef_url = (self._aktif_baglanti_url or "").strip()
+        if not hedef_url.startswith("http"):
             return
-        yt_url = (self.ayarlar.get("youtube_url") or "").strip()
-        ln_url = (self.ayarlar.get("link_url") or "").strip()
-        hedef_url = yt_url if yt_url.startswith("http") else (ln_url if ln_url.startswith("http") else "")
-        if not hedef_url:
-            self._son_acilan_baglanti = ""
-            return
-        if hedef_url == getattr(self, "_son_acilan_baglanti", ""):
-            return
-        self._son_acilan_baglanti = hedef_url
         if os.name == "nt":
             try:
                 os.startfile(hedef_url)
@@ -2459,6 +2512,102 @@ class AkilliTahtaKilidi:
                         break
                     except OSError:
                         continue
+        self._kapatilan_baglanti_url = hedef_url
+        self._baglanti_kart_gizle()
+
+    def _baglanti_kart_kapat_tiklandi(self):
+        if self._aktif_baglanti_url:
+            self._kapatilan_baglanti_url = self._aktif_baglanti_url
+        self._baglanti_kart_gizle()
+
+    def _baglanti_kart_gizle(self):
+        if self.baglanti_pencere is None:
+            return
+        try:
+            if self.baglanti_pencere.winfo_viewable():
+                self.baglanti_pencere.withdraw()
+        except tk.TclError:
+            pass
+
+    def _baglanti_ve_youtube_kontrol_et(self):
+        if self.baglanti_pencere is None:
+            return
+        simdi_dt = datetime.now()
+        goster_uygun, _beklemede = ortama_ve_zamana_uygun_mu(
+            simdi_dt,
+            self.ayarlar,
+            self.ayarlar.get("medya_modu") or self.ayarlar.get("yayin_ortami") or "derste",
+            self.ayarlar.get("medya_baslangic") or self.ayarlar.get("yayin_baslangic") or "",
+            self.ayarlar.get("medya_bitis") or self.ayarlar.get("yayin_bitis") or "",
+            self.ayarlar.get("medya_bitis_modu") or self.ayarlar.get("yayin_bitis_modu") or "tarih_saat",
+        )
+        yt_url = (self.ayarlar.get("youtube_url") or "").strip()
+        ln_url = (self.ayarlar.get("link_url") or "").strip()
+        youtube_mi = yt_url.startswith("http")
+        hedef_url = yt_url if youtube_mi else (ln_url if ln_url.startswith("http") else "")
+
+        if not goster_uygun or not hedef_url:
+            self._aktif_baglanti_url = ""
+            if not hedef_url:
+                self._kapatilan_baglanti_url = ""
+            self._baglanti_kart_gizle()
+            return
+
+        if hedef_url != self._aktif_baglanti_url:
+            self._aktif_baglanti_url = hedef_url
+            if self._kapatilan_baglanti_url != hedef_url:
+                self._kapatilan_baglanti_url = ""
+
+        if self.kilitli or self._kapatilan_baglanti_url == hedef_url:
+            self._baglanti_kart_gizle()
+            return
+
+        try:
+            t = self.tema
+            renk = "#F59E0B" if youtube_mi else t["VURGU"]
+            baslik_txt = "▶ YouTube Videosu" if youtube_mi else "🔗 Web Bağlantısı"
+            kisaltilmis = hedef_url if len(hedef_url) <= 58 else (hedef_url[:55] + "...")
+            self.baglanti_cerceve.config(bg=t["BG_KART"], highlightbackground=renk)
+            self.baglanti_baslik_lbl.config(text=baslik_txt, fg=renk, bg=t["BG_KART"])
+            self.baglanti_url_lbl.config(text=kisaltilmis, fg=t["METIN"], bg=t["BG_KART"])
+            if not self.baglanti_pencere.winfo_viewable():
+                self.baglanti_pencere.deiconify()
+            self.baglanti_pencere.attributes("-topmost", True)
+            self.baglanti_pencere.lift()
+        except tk.TclError:
+            pass
+
+    def _silinecek_dosyalari_temizle(self):
+        liste = self.ayarlar.get("silinecek_dosyalar") or []
+        if not isinstance(liste, list) or not liste:
+            return
+        tr_map = str.maketrans("çğıöşüÇĞİÖŞÜ ", "cgiosuCGIOSU_")
+        def _norm_ad(ad_str: str) -> str:
+            t = (ad_str or "").strip().translate(tr_map)
+            t = re.sub(r"^\d{8}_\d{6}_", "", t)
+            return re.sub(r"[^A-Za-z0-9._-]+", "_", t).strip("_").lower()
+
+        hedef_isimler = {str(x).strip().lower() for x in liste if str(x).strip()}
+        hedef_normlar = {_norm_ad(str(x)) for x in liste if str(x).strip()}
+        dizinler = [
+            os.path.join(os.path.expanduser("~"), "Masaüstü"),
+            os.path.join(os.path.expanduser("~"), "Desktop"),
+        ]
+        for d in dizinler:
+            if not os.path.isdir(d):
+                continue
+            try:
+                for fn in os.listdir(d):
+                    yol = os.path.join(d, fn)
+                    if not os.path.isfile(yol):
+                        continue
+                    if fn.lower() in hedef_isimler or _norm_ad(fn) in hedef_normlar:
+                        try:
+                            os.remove(yol)
+                        except OSError:
+                            pass
+            except OSError:
+                pass
 
     def _medya_kontrol_et(self):
         medya_modu = (self.ayarlar.get("medya_modu") or "her_zaman").strip().lower()
@@ -2522,10 +2671,12 @@ class AkilliTahtaKilidi:
                 else:
                     hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
 
-                if not os.path.exists(hedef):
+                if not os.path.exists(hedef) or os.path.getsize(hedef) == 0:
+                    gecici_part = hedef + ".part"
                     req = urllib.request.Request(medya_url, headers={"User-Agent": f"AyseEgeTahtaMedya/{SURUM}"})
-                    with urllib.request.urlopen(req, timeout=30, context=ctx) as resp, open(hedef, "wb") as f_out:
+                    with urllib.request.urlopen(req, timeout=120, context=ctx) as resp, open(gecici_part, "wb") as f_out:
                         shutil.copyfileobj(resp, f_out)
+                    os.replace(gecici_part, hedef)
 
                 if belge_mi:
                     if aksiyon != "indir":
@@ -2548,7 +2699,7 @@ class AkilliTahtaKilidi:
                 else:
                     self.root.after(0, lambda p=hedef: self._gorsel_penceresi_ac(p))
             except Exception:
-                pass
+                self._son_medya_url = ""
 
         threading.Thread(target=_indir_ve_goster, daemon=True).start()
 
@@ -2594,6 +2745,7 @@ class AkilliTahtaKilidi:
         simdi = datetime.now()
         self._duyuru_gorunumunu_guncelle(simdi)
         self._kayan_yazi_durumu_guncelle(simdi)
+        self._silinecek_dosyalari_temizle()
         self._medya_kontrol_et()
         self._baglanti_ve_youtube_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
@@ -3073,7 +3225,9 @@ class AkilliTahtaKilidi:
         self._sinif_ota_kontrol_baslat()
         self._form_bildirim_kontrol_baslat()
         self._kayan_yazi_durumu_guncelle(simdi)
+        self._silinecek_dosyalari_temizle()
         self._medya_kontrol_et()
+        self._baglanti_ve_youtube_kontrol_et()
         # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
         kapatma_kalan_sn = None
         kap_saati = self.ayarlar.get("cikis_kapatma_saati", "17:30")
