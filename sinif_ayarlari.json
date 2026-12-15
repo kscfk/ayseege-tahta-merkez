@@ -4,14 +4,18 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-15 14:50 | 3dk] Github kayıt ve çalışma yükleme işlemlerini yapmayı Unutmayınız..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-15 14:50",
-      "yayin_bitis": "3dk",
-      "yayin_bitis_modu": "tarih_saat"
+      "medya_url": "",
+      "medya_tipi": "belge",
+      "medya_adi": "",
+      "medya_aksiyon": "ac",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-15 14:56",
+      "medya_bitis": "2026-12-15 14:59",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "",
+      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
     }
   ],
-  "imza_sha256": "389a4ad2d6c376cc15020badf6752628201769ca0b853458c70ff8f0b0812416"
+  "imza_sha256": "3ef0a99e52f459ed436654da4948d32ebd2657fd2ce454c60267d68c144fb16b"
 }
