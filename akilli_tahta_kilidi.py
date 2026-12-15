@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.16"
+SURUM = "19.17"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -158,12 +158,12 @@ VARSAYILAN_AYARLAR = {
     "medya_bitis_modu": "tarih_saat",
     "link_url": "",
     "youtube_url": "",
+    "link_aciklama": "",
     "gunluk_ders_programlari": {},
     "sifre_ayni_mi": True,
     "ozel_bilmeceler": [],
     "ozel_sozler": [],
     "ozel_gunler": {},
-        "silinecek_dosyalar": [],
     "silinecek_dosyalar": [],
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
@@ -400,7 +400,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "sabah_acilis_izni", "otomatik_acilis_aktif", "otomatik_acilis_saati",
         "cikis_kapatma_saati", "uyari_saniye", "hafta_sonu_kilitli",
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
-        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "gunluk_ders_programlari", "sifre_ayni_mi",
+        "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler", "silinecek_dosyalar",
         "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
@@ -431,7 +431,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
     izinli_alanlar = (
         "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
-        "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "uyari_saniye",
+        "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "uyari_saniye",
         "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
@@ -782,6 +782,7 @@ def ayarlari_yukle() -> dict:
         "medya_bitis_modu": "tarih_saat",
     "link_url": "",
     "youtube_url": "",
+    "link_aciklama": "",
         "gunluk_ders_programlari": {},
         "sifre_ayni_mi": True,
         "ozel_bilmeceler": [],
@@ -1112,9 +1113,11 @@ class AkilliTahtaKilidi:
         self.baglanti_pencere = None
         self.baglanti_cerceve = None
         self.baglanti_baslik_lbl = None
+        self.baglanti_aciklama_lbl = None
         self.baglanti_url_lbl = None
         self._aktif_baglanti_url = ""
-        self._kapatilan_baglanti_url = ""
+        self._aktif_baglanti_anahtar = ""
+        self._kapatilan_baglanti_anahtar = ""
         self._arayuzu_olustur()
         self._kilit_uyari_penceresi_olustur()
         self._kayan_yazi_penceresi_olustur()
@@ -2435,9 +2438,9 @@ class AkilliTahtaKilidi:
         threading.Thread(target=_is, daemon=True).start()
     def _baglanti_bildirim_karti_olustur(self):
         t = self.tema
-        w, h = 390, 128
+        w, h = 420, 148
         x = max(12, self.ekran_w - w - 22)
-        y = max(12, self.ekran_h - h - 84)
+        y = max(12, self.ekran_h - h - 50)
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
         pencere.attributes("-topmost", True)
@@ -2450,49 +2453,58 @@ class AkilliTahtaKilidi:
         )
         cerceve.pack(fill="both", expand=True)
 
+        ust_row = tk.Frame(cerceve, bg=t["BG_KART"])
+        ust_row.pack(fill="x")
         baslik = tk.Label(
-            cerceve, text="🔗 Web Bağlantısı", font=("DejaVu Sans", 11, "bold"), fg=t["VURGU"], bg=t["BG_KART"], anchor="w"
+            ust_row, text="🔗 Web Bağlantısı", font=("DejaVu Sans", 11, "bold"), fg=t["VURGU"], bg=t["BG_KART"], anchor="w"
         )
-        baslik.pack(fill="x")
-
-        url_lbl = tk.Label(
-            cerceve, text="", font=("DejaVu Sans", 9), fg=t["METIN"], bg=t["BG_KART"], anchor="w", justify="left", wraplength=355
-        )
-        url_lbl.pack(fill="x", pady=(4, 8))
-
-        btn_f = tk.Frame(cerceve, bg=t["BG_KART"])
-        btn_f.pack(fill="x")
+        baslik.pack(side="left", fill="x", expand=True)
         tk.Button(
-            btn_f,
-            text="🌐 Tarayıcıda Aç",
-            command=self._baglanti_tarayicida_ac,
-            font=("DejaVu Sans", 10, "bold"),
-            fg="#05070D",
-            bg="#22C55E",
-            activebackground="#4ADE80",
-            relief="flat",
-            padx=14,
-            pady=5,
-            cursor="hand2",
-        ).pack(side="left", padx=(0, 8))
-        tk.Button(
-            btn_f,
-            text="✕ Kapat",
+            ust_row,
+            text="✕",
             command=self._baglanti_kart_kapat_tiklandi,
-            font=("DejaVu Sans", 10, "bold"),
+            font=("DejaVu Sans", 9, "bold"),
             fg="#FFFFFF",
             bg="#EF4444",
             activebackground="#F87171",
             relief="flat",
-            padx=12,
-            pady=5,
+            padx=7,
+            pady=1,
             cursor="hand2",
         ).pack(side="right")
+
+        aciklama_lbl = tk.Label(
+            cerceve,
+            text="",
+            font=("DejaVu Sans", 10, "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+            anchor="w",
+            justify="left",
+            wraplength=384,
+        )
+        aciklama_lbl.pack(fill="x", pady=(6, 6))
+
+        url_lbl = tk.Label(
+            cerceve,
+            text="",
+            font=("DejaVu Sans", 10, "bold", "underline"),
+            fg="#38BDF8",
+            bg=t["BG_KART"],
+            anchor="w",
+            justify="left",
+            wraplength=384,
+            cursor="hand2",
+        )
+        url_lbl.pack(fill="x", pady=(0, 2))
+        url_lbl.bind("<Button-1>", lambda _e: self._baglanti_tarayicida_ac())
 
         pencere.withdraw()
         self.baglanti_pencere = pencere
         self.baglanti_cerceve = cerceve
+        self.baglanti_ust_row = ust_row
         self.baglanti_baslik_lbl = baslik
+        self.baglanti_aciklama_lbl = aciklama_lbl
         self.baglanti_url_lbl = url_lbl
 
     def _baglanti_tarayicida_ac(self):
@@ -2512,12 +2524,12 @@ class AkilliTahtaKilidi:
                         break
                     except OSError:
                         continue
-        self._kapatilan_baglanti_url = hedef_url
+        self._kapatilan_baglanti_anahtar = self._aktif_baglanti_anahtar
         self._baglanti_kart_gizle()
 
     def _baglanti_kart_kapat_tiklandi(self):
-        if self._aktif_baglanti_url:
-            self._kapatilan_baglanti_url = self._aktif_baglanti_url
+        if self._aktif_baglanti_anahtar:
+            self._kapatilan_baglanti_anahtar = self._aktif_baglanti_anahtar
         self._baglanti_kart_gizle()
 
     def _baglanti_kart_gizle(self):
@@ -2543,22 +2555,26 @@ class AkilliTahtaKilidi:
         )
         yt_url = (self.ayarlar.get("youtube_url") or "").strip()
         ln_url = (self.ayarlar.get("link_url") or "").strip()
+        aciklama = (self.ayarlar.get("link_aciklama") or "").strip()
         youtube_mi = yt_url.startswith("http")
         hedef_url = yt_url if youtube_mi else (ln_url if ln_url.startswith("http") else "")
 
         if not goster_uygun or not hedef_url:
             self._aktif_baglanti_url = ""
+            self._aktif_baglanti_anahtar = ""
             if not hedef_url:
-                self._kapatilan_baglanti_url = ""
+                self._kapatilan_baglanti_anahtar = ""
             self._baglanti_kart_gizle()
             return
 
-        if hedef_url != self._aktif_baglanti_url:
+        anahtar = f"{hedef_url}|{aciklama}"
+        if anahtar != self._aktif_baglanti_anahtar:
             self._aktif_baglanti_url = hedef_url
-            if self._kapatilan_baglanti_url != hedef_url:
-                self._kapatilan_baglanti_url = ""
+            self._aktif_baglanti_anahtar = anahtar
+            if self._kapatilan_baglanti_anahtar != anahtar:
+                self._kapatilan_baglanti_anahtar = ""
 
-        if self.kilitli or self._kapatilan_baglanti_url == hedef_url:
+        if self.kilitli or self._kapatilan_baglanti_anahtar == anahtar:
             self._baglanti_kart_gizle()
             return
 
@@ -2566,10 +2582,17 @@ class AkilliTahtaKilidi:
             t = self.tema
             renk = "#F59E0B" if youtube_mi else t["VURGU"]
             baslik_txt = "▶ YouTube Videosu" if youtube_mi else "🔗 Web Bağlantısı"
-            kisaltilmis = hedef_url if len(hedef_url) <= 58 else (hedef_url[:55] + "...")
+            aciklama_txt = aciklama or ("Videoyu açmak için aşağıdaki bağlantıya tıklayın:" if youtube_mi else "Sayfayı açmak için aşağıdaki bağlantıya tıklayın:")
+            kisaltilmis = hedef_url if len(hedef_url) <= 62 else (hedef_url[:59] + "...")
             self.baglanti_cerceve.config(bg=t["BG_KART"], highlightbackground=renk)
+            self.baglanti_ust_row.config(bg=t["BG_KART"])
             self.baglanti_baslik_lbl.config(text=baslik_txt, fg=renk, bg=t["BG_KART"])
-            self.baglanti_url_lbl.config(text=kisaltilmis, fg=t["METIN"], bg=t["BG_KART"])
+            self.baglanti_aciklama_lbl.config(text=aciklama_txt, fg=t["METIN"], bg=t["BG_KART"])
+            self.baglanti_url_lbl.config(text=kisaltilmis, fg="#38BDF8", bg=t["BG_KART"])
+            w, h = 420, 148
+            x = max(12, self.ekran_w - w - 22)
+            y = max(12, self.ekran_h - h - 50)
+            self.baglanti_pencere.geometry(f"{w}x{h}+{x}+{y}")
             if not self.baglanti_pencere.winfo_viewable():
                 self.baglanti_pencere.deiconify()
             self.baglanti_pencere.attributes("-topmost", True)
