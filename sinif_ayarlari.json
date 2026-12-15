@@ -4,17 +4,17 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_134731_ROVKO.pdf",
-      "medya_tipi": "belge",
+      "medya_url": "",
+      "medya_tipi": "video",
       "medya_adi": "ROVKO.pdf",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 13:51",
+      "medya_baslangic": "2026-12-15 13:56",
       "medya_bitis": "2026-12-15 14:17",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "",
-      "youtube_url": ""
+      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs"
     }
   ],
-  "imza_sha256": "468739a141d0d16a812e2d8d1b51338061e279add73f40b178861809c5d0a08e"
+  "imza_sha256": "c7cc2ba155800dfda5217678d114d8f394f9d480f54114123565bfb135a093f6"
 }
