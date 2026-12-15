@@ -9,12 +9,13 @@
       "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 14:13",
-      "medya_bitis": "2026-12-15 14:20",
+      "medya_baslangic": "2026-12-15 14:38",
+      "medya_bitis": "2026-12-15 14:41",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "",
-      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs"
+      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "link_aciklama": "Mebi Nasıl Kullanılır"
     }
   ],
-  "imza_sha256": "4421028605c3c82e8ec729b169a316c530500bfc8a18bdb6ea7cc5e14956f7e7"
+  "imza_sha256": "49a5a10940b3ea2772b711e1c88fcf8f6c584724f97ca8d8775cf04f0214a72f"
 }
