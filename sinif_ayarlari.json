@@ -4,18 +4,30 @@
       "hedef": [
         "BTA"
       ],
+      "kayan_yazi": "[2026-12-15 15:38 | 2026-12-15 15:40] Github işlemlerinizi yapmayı unutmayın..! 11 Bilişim Sınıfı",
+      "kayan_yazi_konum": "orta",
+      "kayan_yazi_ofset_px": -30,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-15 15:38",
+      "yayin_bitis": "2026-12-15 15:40",
+      "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "BTA"
+      ],
       "medya_url": "",
       "medya_tipi": "belge",
       "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 15:33",
-      "medya_bitis": "2026-12-15 15:35",
+      "medya_baslangic": "2026-12-15 15:38",
+      "medya_bitis": "2026-12-15 15:40",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "https://www.youtube.com/watch?v=0QqqOg3Ldcw",
       "youtube_url": "",
       "link_aciklama": "Github İşlemleri"
     }
   ],
-  "imza_sha256": "d40892136c4457f175375fe7782944890685750d8b097f7f7ed884086e1964cc"
+  "imza_sha256": "9f6abc89bcd9f8531d5e5b26e80830f4558455f4afbd6c1d93469dd1445a4214"
 }
