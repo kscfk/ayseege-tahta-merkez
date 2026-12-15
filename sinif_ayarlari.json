@@ -9,13 +9,13 @@
       "medya_adi": "",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-15 15:20",
-      "medya_bitis": "2026-12-15 15:22",
+      "medya_baslangic": "2026-12-15 15:25",
+      "medya_bitis": "2026-12-15 15:27",
       "medya_bitis_modu": "tarih_saat",
       "link_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
       "youtube_url": "",
-      "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
+      "link_aciklama": "Deneme"
     }
   ],
-  "imza_sha256": "9c35634e0afd98f78a35c12827bb170e3640be7c4381d9694498bc6771d91416"
+  "imza_sha256": "4526f30518ceb9dd84d109e5867feae8ee1863790ed4d7081c279fadf8668ff8"
 }
