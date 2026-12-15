@@ -4,18 +4,6 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-15 15:00 | 1dk] Github işlemlerini unutmayın..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-15 15:00",
-      "yayin_bitis": "1dk",
-      "yayin_bitis_modu": "tarih_saat"
-    },
-    {
-      "hedef": [
-        "BTA"
-      ],
       "medya_url": "",
       "medya_tipi": "belge",
       "medya_adi": "",
@@ -24,10 +12,10 @@
       "medya_baslangic": "2026-12-15 15:04",
       "medya_bitis": "2026-12-15 15:07",
       "medya_bitis_modu": "tarih_saat",
-      "link_url": "",
-      "youtube_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "link_url": "https://www.youtube.com/watch?v=9UmkF77bQjs",
+      "youtube_url": "",
       "link_aciklama": "Mebi ile Çalışmaya Nasıl Başlanır..!"
     }
   ],
-  "imza_sha256": "5cb1c9dcd84c22707aa410c5fa2119e4f2715769c3683f93feb3deab3d82f747"
+  "imza_sha256": "1d327b68739afa2f68bb9dbf86413dcae0bd79382326254edb02a4a8a167e56b"
 }
