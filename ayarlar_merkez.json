@@ -8,8 +8,8 @@
   "tema": "Obsidyen Koyu",
   "duyuru": "",
   "kayan_yazi": "",
-  "kayan_yazi_konum": "alt",
-  "kayan_yazi_ofset_px": 0,
+  "kayan_yazi_konum": "orta",
+  "kayan_yazi_ofset_px": -30,
   "yayin_ortami": "derste",
   "yayin_baslangic": "",
   "yayin_bitis": "",
@@ -612,5 +612,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "952dee00f913d2da989b15cb69a37b6841918caaf55af60e4e91de779665824a"
+  "imza_sha256": "2603d65220babd0c967642a99a1a6dffc251bf381b8c054fd037d3a0be232963"
 }
