@@ -1,4 +1,20 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_131452_10._Sinif_Robotik_ve_Kodlama_Performans_Odevi_Yonergesi.pdf",
+      "medya_tipi": "belge",
+      "medya_adi": "10. Sınıf Robotik ve Kodlama Performans Ödevi Yönergesi.pdf",
+      "medya_aksiyon": "ac",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-15 13:06",
+      "medya_bitis": "2026-12-15 13:17",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "",
+      "youtube_url": ""
+    }
+  ],
+  "imza_sha256": "4ce34982602079eabaca5e1c1e6155cc8536711a091181f04c3bc72787b05629"
 }
