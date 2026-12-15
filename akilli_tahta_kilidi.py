@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.12"
+SURUM = "19.14"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -428,7 +428,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
         "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi", "kayan_yazi_konum",
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
         "medya_url", "medya_tipi", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "uyari_saniye",
-        "ders_araliklari", "cikis_kapatma_saati", "sabah_acilis_izni",
+        "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
         "hafta_sonu_kilitli", "tema", "kilit_pasif"
     )
     for kural in kurallar:
@@ -946,24 +946,24 @@ def aktif_ders_bul(simdi_dt: datetime, ayar: dict):
     if ayar.get("hafta_sonu_kilitli", False) and simdi_dt.weekday() >= 5:
         return None
     simdi_t = simdi_dt.time()
-    # Sabah 08:25 - 08:30 arası hazırlık penceresi (tahta açılabilsin)
+    dersler = gunluk_ders_listesi_getir(simdi_dt, ayar)
     sabah_str = ayar.get("sabah_acilis_izni", "08:25")
-    if sabah_str and ayar["ders_araliklari"]:
+    if sabah_str and dersler:
         try:
             sabah_t = parse_saat(sabah_str)
-            ilk_ders_t = parse_saat(ayar["ders_araliklari"][0][0])
+            ilk_ders_t = parse_saat(dersler[0][0])
             if sabah_t <= simdi_t < ilk_ders_t:
-                return (-1, sabah_str, ayar["ders_araliklari"][0][0], "Sabah Hazırlık")
+                return (-1, sabah_str, dersler[0][0], "Sabah Hazırlık")
         except ValueError:
             pass
-    for idx, (bas_str, bit_str, ad) in enumerate(ayar["ders_araliklari"]):
+    for idx, (bas_str, bit_str, ad) in enumerate(dersler):
         if parse_saat(bas_str) <= simdi_t < parse_saat(bit_str):
             return (idx, bas_str, bit_str, ad)
     return None
 def kilit_donemi_bilgisi(simdi_dt: datetime, ayar: dict):
     bugun = simdi_dt.date()
     simdi_t = simdi_dt.time()
-    dersler = sorted(ayar["ders_araliklari"], key=lambda d: parse_saat(d[0]))
+    dersler = sorted(gunluk_ders_listesi_getir(simdi_dt, ayar), key=lambda d: parse_saat(d[0]))
     if ayar.get("hafta_sonu_kilitli", False) and simdi_dt.weekday() >= 5:
         return (f"haftasonu_{bugun}", "Hafta Sonu — Yalnızca Etap Yetkili", None, 0)
     teneffusler = teneffusleri_hesapla(dersler)
@@ -2442,7 +2442,12 @@ class AkilliTahtaKilidi:
         if hedef_url == getattr(self, "_son_acilan_baglanti", ""):
             return
         self._son_acilan_baglanti = hedef_url
-        if os.name != "nt":
+        if os.name == "nt":
+            try:
+                os.startfile(hedef_url)
+            except OSError:
+                pass
+        else:
             for tarayici in ("xdg-open", "chromium", "chromium-browser", "google-chrome", "firefox"):
                 if shutil.which(tarayici):
                     try:
@@ -2494,18 +2499,45 @@ class AkilliTahtaKilidi:
             try:
                 ctx = ssl.create_default_context()
                 parca = urllib.parse.urlsplit(medya_url)
-                uzanti = os.path.splitext(parca.path)[1].lower() or (".mp4" if medya_tipi == "video" else ".png")
-                hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
+                ham_ad = urllib.parse.unquote(os.path.basename(parca.path))
+                uzanti = os.path.splitext(ham_ad)[1].lower() or (".mp4" if medya_tipi == "video" else ".png")
+                belge_uzantilari = (".ppt", ".pptx", ".doc", ".docx", ".xls", ".xlsx", ".pdf", ".odt", ".ods", ".odp", ".txt", ".rtf")
+                video_uzantilari = (".mp4", ".webm", ".mkv", ".avi", ".mov")
+                belge_mi = (uzanti in belge_uzantilari) or ("belge" in medya_tipi)
+                video_mu = (uzanti in video_uzantilari) or (medya_tipi == "video")
+
+                if belge_mi:
+                    masaustu = os.path.join(os.path.expanduser("~"), "Masaüstü")
+                    if not os.path.isdir(masaustu):
+                        masaustu = os.path.join(os.path.expanduser("~"), "Desktop")
+                    hedef_dizin = masaustu if os.path.isdir(masaustu) else tempfile.gettempdir()
+                    temiz_ad = re.sub(r"[^\w.\- ]+", "_", ham_ad) if ham_ad else f"belge{uzanti}"
+                    hedef = os.path.join(hedef_dizin, temiz_ad)
+                else:
+                    hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
+
                 if not os.path.exists(hedef):
                     req = urllib.request.Request(medya_url, headers={"User-Agent": f"AyseEgeTahtaMedya/{SURUM}"})
-                    with urllib.request.urlopen(req, timeout=15, context=ctx) as resp, open(hedef, "wb") as f_out:
+                    with urllib.request.urlopen(req, timeout=25, context=ctx) as resp, open(hedef, "wb") as f_out:
                         shutil.copyfileobj(resp, f_out)
-                if uzanti in (".mp4", ".webm", ".mkv", ".avi", ".mov") or medya_tipi == "video":
-                    for oynatici in ("vlc", "mpv", "celluloid", "totem"):
-                        if shutil.which(oynatici):
-                            cmd = [oynatici, "--fullscreen", hedef] if oynatici in ("vlc", "mpv") else [oynatici, hedef]
-                            subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-                            break
+
+                if belge_mi:
+                    if os.name == "nt":
+                        os.startfile(hedef)
+                    else:
+                        for acici in ("xdg-open", "libreoffice", "soffice", "evince", "okular"):
+                            if shutil.which(acici):
+                                subprocess.Popen([acici, hedef], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                                break
+                elif video_mu:
+                    if os.name == "nt":
+                        os.startfile(hedef)
+                    else:
+                        for oynatici in ("vlc", "mpv", "celluloid", "totem", "xdg-open"):
+                            if shutil.which(oynatici):
+                                cmd = [oynatici, "--fullscreen", hedef] if oynatici in ("vlc", "mpv") else [oynatici, hedef]
+                                subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                                break
                 else:
                     self.root.after(0, lambda p=hedef: self._gorsel_penceresi_ac(p))
             except Exception:
@@ -2556,6 +2588,7 @@ class AkilliTahtaKilidi:
         self._duyuru_gorunumunu_guncelle(simdi)
         self._kayan_yazi_durumu_guncelle(simdi)
         self._medya_kontrol_et()
+        self._baglanti_ve_youtube_kontrol_et()
         self._baglanti_ve_youtube_kontrol_et()
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
@@ -3059,6 +3092,8 @@ class AkilliTahtaKilidi:
                 self._acilis_uyari_gizle()
                 self.kalan_etiket.config(text="Yönetici şifresi girilene kadar tahta kilitlidir.")
                 self.kilitle(aciklama="Manuel Kilit")
+                self.root.after(1000, self.zaman_kontrol)
+                return
         # 2. HAFTA SONU (KİLİT KAPALI) VEYA BAKIM OTURUMU
         if self.ayarlar.get("kilit_pasif") or hafta_sonu_serbest_mi(simdi, self.ayarlar) or self._bakim_serbest_mi(simdi):
             self.mesai_disi_dogrulama_aktif = False
