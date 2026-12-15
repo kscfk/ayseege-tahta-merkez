@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.19"
+SURUM = "19.20"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -2551,8 +2551,7 @@ class AkilliTahtaKilidi:
         if self.baglanti_pencere is None:
             return
         try:
-            if self.baglanti_pencere.winfo_viewable():
-                self.baglanti_pencere.withdraw()
+            self.baglanti_pencere.withdraw()
         except tk.TclError:
             pass
 
@@ -2571,8 +2570,9 @@ class AkilliTahtaKilidi:
         yt_url = (self.ayarlar.get("youtube_url") or "").strip()
         ln_url = (self.ayarlar.get("link_url") or "").strip()
         aciklama = (self.ayarlar.get("link_aciklama") or "").strip()
-        youtube_mi = yt_url.startswith("http")
-        hedef_url = yt_url if youtube_mi else (ln_url if ln_url.startswith("http") else "")
+        hedef_url = ln_url if ln_url.startswith("http") else (yt_url if yt_url.startswith("http") else "")
+        low_u = hedef_url.lower()
+        youtube_mi = bool(hedef_url) and ("youtube.com" in low_u or "youtu.be" in low_u or yt_url.startswith("http"))
 
         if not goster_uygun or not hedef_url:
             self._aktif_baglanti_url = ""
