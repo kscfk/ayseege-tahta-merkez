@@ -3,7 +3,7 @@
   "otomatik_acilis_aktif": false,
   "otomatik_acilis_saati": "08:29",
   "cikis_kapatma_saati": "17:30",
-  "uyari_saniye": 20,
+  "uyari_saniye": 30,
   "hafta_sonu_kilitli": false,
   "tema": "Obsidyen Koyu",
   "duyuru": "",
@@ -610,5 +610,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "47c6e9668c7d731d8762f02d676f1a7c1e42d55999d9e23e853e5f933b89ca14"
+  "imza_sha256": "73d038f82e3cd5c24d0200c8f3a9bf59f49d17194bed3c928d2417374bfb667a"
 }
