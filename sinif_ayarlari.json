@@ -1,17 +1,4 @@
 {
-  "kurallar": [
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "kayan_yazi": "[2026-12-15 12:02 | 2026-12-15 12:12] Web Tabanlı Uygulama Geliştirme Dersi 2.Uygulama Sınavı 29 Aralık  Salı Günü Yapılacaktır..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -50,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-15 12:02",
-      "yayin_bitis": "2026-12-15 12:12",
-      "yayin_bitis_modu": "ders_sonu"
-    }
-  ],
-  "imza_sha256": "5f134253368a2b92751c3b3b431fbe3c2db2a49e11bdec06fcd30b2aa361e07a"
+  "kurallar": [],
+  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
 }
