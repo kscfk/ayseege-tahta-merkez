@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.20"
+SURUM = "19.21"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -168,6 +168,7 @@ VARSAYILAN_AYARLAR = {
     "duyuru_baslangic": "",
     "duyuru_bitis": "",
     "guncelleme_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main",
+    "telemetri_url": "",
     "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
     "ders_araliklari": VARSAYILAN_DERSLER,
 }
@@ -391,6 +392,57 @@ def uzak_veri_imza_dogrula(veri: dict) -> bool:
     beklenen = hashlib.sha256((GUVENLIK_ANAHTAR_TUZ + kanonik).encode("utf-8")).hexdigest().lower()
     return imza == beklenen
 
+def varsayilan_telemetri_url_getir(ayar: dict) -> str:
+    ozel = (ayar.get("telemetri_url") or "").strip().rstrip("/")
+    if ozel.startswith("http"):
+        return ozel
+    g_url = (ayar.get("guncelleme_url") or "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main").strip().rstrip("/")
+    m = re.search(r"githubusercontent\.com/([^/]+/[^/]+)", g_url)
+    repo_kimlik = m.group(1).lower() if m else "kscfk/ayseege-tahta-merkez"
+    kanal = "aege_tahta_" + hashlib.sha256((GUVENLIK_ANAHTAR_TUZ + repo_kimlik).encode("utf-8")).hexdigest()[:20]
+    return f"https://ntfy.sh/{kanal}"
+
+def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: str = "", detay: str = "", kilitli_mi: bool = False):
+    sinif_ad = (ayar.get("sinif_adi") or "").strip() or yerel_sinif_adi_oku() or f"Tanimsiz-{socket.gethostname()}"
+    hedef_url = varsayilan_telemetri_url_getir(ayar)
+    if not hedef_url.startswith("http"):
+        return
+    zaman_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    imza_ham = f"{sinif_ad}|{olay_tipi}|{durum}|{icerik_hash}|{zaman_str}"
+    imza = hashlib.sha256((GUVENLIK_ANAHTAR_TUZ + imza_ham).encode("utf-8")).hexdigest()[:24]
+    paket = {
+        "sinif": sinif_ad,
+        "olay": olay_tipi,
+        "durum": durum,
+        "hash": icerik_hash,
+        "detay": (detay or "")[:120],
+        "surum": SURUM,
+        "kilitli": bool(kilitli_mi),
+        "ip": _yerel_ip_bul(),
+        "hostname": socket.gethostname(),
+        "zaman": zaman_str,
+        "imza": imza,
+    }
+    def _gonder():
+        try:
+            ctx = ssl.create_default_context()
+            veri_bytes = json.dumps(paket, ensure_ascii=False).encode("utf-8")
+            ct = "text/plain; charset=utf-8" if "ntfy.sh" in hedef_url else "application/json; charset=utf-8"
+            req = urllib.request.Request(
+                hedef_url,
+                data=veri_bytes,
+                headers={
+                    "Content-Type": ct,
+                    "User-Agent": f"AyseEgeTahtaTelemetri/{SURUM}",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=8, context=ctx):
+                pass
+        except Exception:
+            pass
+    threading.Thread(target=_gonder, daemon=True).start()
+
 def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
     """GitHub ayarlar_merkez.json içindeki genel okul ayarlarını temel ayarların üzerine uygular."""
     sonuc = dict(temel_ayar)
@@ -402,7 +454,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
         "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler", "silinecek_dosyalar",
-        "form_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
+        "form_url", "telemetri_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
     for alan in izinli_genel:
         if alan in merkez_veri and merkez_veri[alan] not in (None, ""):
@@ -791,6 +843,7 @@ def ayarlari_yukle() -> dict:
         "duyuru_baslangic": VARSAYILAN_AYARLAR["duyuru_baslangic"],
         "duyuru_bitis": VARSAYILAN_AYARLAR["duyuru_bitis"],
         "guncelleme_url": VARSAYILAN_AYARLAR["guncelleme_url"],
+        "telemetri_url": "",
         "form_url": VARSAYILAN_AYARLAR["form_url"],
         "ders_araliklari": [list(d) for d in VARSAYILAN_DERSLER],
     }
@@ -1118,6 +1171,11 @@ class AkilliTahtaKilidi:
         self._aktif_baglanti_url = ""
         self._aktif_baglanti_anahtar = ""
         self._kapatilan_baglanti_anahtar = ""
+        self._son_raporlanan_mesaj_hash = ""
+        self._son_raporlanan_belge_hash = ""
+        self._son_raporlanan_belge_durum = ""
+        self._son_raporlanan_url_hash = ""
+        self._son_heartbeat_ts = 0.0
         self._arayuzu_olustur()
         self._kilit_uyari_penceresi_olustur()
         self._kayan_yazi_penceresi_olustur()
@@ -1375,6 +1433,10 @@ class AkilliTahtaKilidi:
                     self.kayan_pencere.deiconify()
                 if not self.kilitli:
                     self.kayan_pencere.attributes("-topmost", True)
+                m_hash = hashlib.sha256(metin.encode("utf-8")).hexdigest()[:12]
+                if m_hash != self._son_raporlanan_mesaj_hash:
+                    self._son_raporlanan_mesaj_hash = m_hash
+                    telemetri_olay_gonder(self.ayarlar, "MESAJ", "Yayınlandı", m_hash, metin[:80], self.kilitli)
             else:
                 self._aktif_kayan_metin = ""
                 if self.kayan_pencere.winfo_viewable():
@@ -2539,6 +2601,8 @@ class AkilliTahtaKilidi:
                         break
                     except OSError:
                         continue
+        u_hash_t = hashlib.sha256((self._aktif_baglanti_anahtar or hedef_url).encode("utf-8")).hexdigest()[:12]
+        telemetri_olay_gonder(self.ayarlar, "URL", "Tarayıcıda Açıldı", u_hash_t, hedef_url[:80], self.kilitli)
         self._kapatilan_baglanti_anahtar = self._aktif_baglanti_anahtar
         self._baglanti_kart_gizle()
 
@@ -2613,6 +2677,11 @@ class AkilliTahtaKilidi:
                 self.baglanti_pencere.deiconify()
             self.baglanti_pencere.attributes("-topmost", True)
             self.baglanti_pencere.lift()
+            u_hash = hashlib.sha256(anahtar.encode("utf-8")).hexdigest()[:12]
+            if u_hash != self._son_raporlanan_url_hash:
+                self._son_raporlanan_url_hash = u_hash
+                detay_u = f"{aciklama} -> {hedef_url}" if aciklama else hedef_url
+                telemetri_olay_gonder(self.ayarlar, "URL", "Ekrana Yansıtıldı", u_hash, detay_u[:90], self.kilitli)
         except tk.TclError:
             pass
 
@@ -2717,6 +2786,8 @@ class AkilliTahtaKilidi:
                         shutil.copyfileobj(resp, f_out)
                     os.replace(gecici_part, hedef)
 
+                d_hash = hashlib.sha256(medya_url.encode("utf-8")).hexdigest()[:12]
+                gorunen_ad = os.path.basename(hedef)
                 if belge_mi:
                     if aksiyon != "indir":
                         if os.name == "nt":
@@ -2726,6 +2797,9 @@ class AkilliTahtaKilidi:
                                 if shutil.which(acici):
                                     subprocess.Popen([acici, hedef], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
                                     break
+                        durum_b = f"Açıldı: {gorunen_ad}"
+                    else:
+                        durum_b = f"İndirildi: {gorunen_ad}"
                 elif video_mu:
                     if os.name == "nt":
                         os.startfile(hedef)
@@ -2735,10 +2809,17 @@ class AkilliTahtaKilidi:
                                 cmd = [oynatici, "--fullscreen", hedef] if oynatici in ("vlc", "mpv") else [oynatici, hedef]
                                 subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
                                 break
+                    durum_b = f"Video Oynatıldı: {gorunen_ad}"
                 else:
                     self.root.after(0, lambda p=hedef: self._gorsel_penceresi_ac(p))
-            except Exception:
+                    durum_b = f"Görsel Gösterildi: {gorunen_ad}"
+                self._son_raporlanan_belge_hash = d_hash
+                self._son_raporlanan_belge_durum = durum_b
+                telemetri_olay_gonder(self.ayarlar, "BELGE", durum_b, d_hash, gorunen_ad, self.kilitli)
+            except Exception as exc_m:
                 self._son_medya_url = ""
+                d_hash_err = hashlib.sha256(medya_url.encode("utf-8")).hexdigest()[:12]
+                telemetri_olay_gonder(self.ayarlar, "BELGE", f"Hata: {str(exc_m)[:40]}", d_hash_err, medya_url[:60], self.kilitli)
 
         threading.Thread(target=_indir_ve_goster, daemon=True).start()
 
@@ -3379,8 +3460,13 @@ class AkilliTahtaKilidi:
                     self._uyari_goster("TAHTA KAPANIYOR", kapatma_kalan_sn, self.tema["KIRMIZI"])
                 else:
                     self._uyari_gizle()
-        if int(_time.time()) % 20 == 0:
+        simdi_epoch = _time.time()
+        if int(simdi_epoch) % 20 == 0:
             self._canli_durum_raporla_baslat()
+        if simdi_epoch - self._son_heartbeat_ts >= 45.0:
+            self._son_heartbeat_ts = simdi_epoch
+            ozet_hb = f"M:{self._son_raporlanan_mesaj_hash or '-'}|B:{self._son_raporlanan_belge_hash or '-'}|U:{self._son_raporlanan_url_hash or '-'}"
+            telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", "Çevrimiçi", ozet_hb, self._son_raporlanan_belge_durum, self.kilitli)
         self.root.after(1000, self.zaman_kontrol)
 def sinyalleri_engelle():
     for sig_adi in ("SIGINT", "SIGTSTP", "SIGHUP", "SIGQUIT"):
