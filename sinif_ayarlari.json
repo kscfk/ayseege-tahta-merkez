@@ -1,13 +1,4 @@
 {
-  "kurallar": [
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "uzak_komut": "KILIT_AC",
-      "uzak_komut_id": "20261216115309",
-      "_otomatik_uzak_komut": true
-    }
-  ],
-  "imza_sha256": "d0e063f92473d08adfcab4bf9dced0807cb7a9548214f1cec2534f4a07e7fe7f"
+  "kurallar": [],
+  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
 }
