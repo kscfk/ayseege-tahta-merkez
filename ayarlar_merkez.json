@@ -5,7 +5,7 @@
   "cikis_kapatma_saati": "17:30",
   "uyari_saniye": 30,
   "hafta_sonu_kilitli": false,
-  "tema": "Kutup Aydınlık",
+  "tema": "Obsidyen Koyu",
   "duyuru": "",
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
@@ -613,5 +613,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "a1cf60921a1b4162500abf63cc799d32b9e2d988a7710232beec960a4fadeb48"
+  "imza_sha256": "fccbd18ad31c615021d7341d64e4738d5892daec21db87e52c412df46b391662"
 }
