@@ -4,10 +4,10 @@
       "hedef": [
         "BTA"
       ],
-      "uzak_komut": "KILITLE",
-      "uzak_komut_id": "20261216115008",
+      "uzak_komut": "KILIT_AC",
+      "uzak_komut_id": "20261216115309",
       "_otomatik_uzak_komut": true
     }
   ],
-  "imza_sha256": "9b71e99bb6187ddeea18f4bb730fc26578eed44f7ff0543afcd3eefe910ac89b"
+  "imza_sha256": "d0e063f92473d08adfcab4bf9dced0807cb7a9548214f1cec2534f4a07e7fe7f"
 }
