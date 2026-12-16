@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.21"
+SURUM = "19.22"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -132,7 +132,7 @@ VARSAYILAN_AYARLAR = {
     "otomatik_acilis_aktif": False,
     "otomatik_acilis_saati": "08:29",
     "cikis_kapatma_saati": "17:30",
-    "uyari_saniye": 20,
+    "uyari_saniye": 30,
     "hafta_sonu_kilitli": False,
     # Akşam / hafta sonu bakım için kilitsiz ve kapanmadan çalışabilen yetkili oturumlar
     "yetkili_kullanicilar": ["etapadmin", "etap-yetkili", "yetkili", "root"],
@@ -785,7 +785,7 @@ def ortama_ve_zamana_uygun_mu(
             return (True, False)
         return (False, True)
     if o_mod == "teneffuste":
-        if teneffuste_mi:
+        if not derste_mi:
             return (True, False)
         return (False, True)
     return (True, False)
@@ -1431,8 +1431,8 @@ class AkilliTahtaKilidi:
                     self.kayan_pencere.geometry(hedef_geo)
                 if not self.kayan_pencere.winfo_viewable():
                     self.kayan_pencere.deiconify()
-                if not self.kilitli:
-                    self.kayan_pencere.attributes("-topmost", True)
+                self.kayan_pencere.attributes("-topmost", True)
+                self.kayan_pencere.lift()
                 m_hash = hashlib.sha256(metin.encode("utf-8")).hexdigest()[:12]
                 if m_hash != self._son_raporlanan_mesaj_hash:
                     self._son_raporlanan_mesaj_hash = m_hash
@@ -3218,6 +3218,11 @@ class AkilliTahtaKilidi:
                     self._global_yakala()
                 self.root.attributes("-topmost", True)
                 self.root.lift()
+                if self.kayan_pencere is not None and self._aktif_kayan_metin:
+                    if not self.kayan_pencere.winfo_viewable():
+                        self.kayan_pencere.deiconify()
+                    self.kayan_pencere.attributes("-topmost", True)
+                    self.kayan_pencere.lift()
             except tk.TclError:
                 pass
         elif panel_acik:
