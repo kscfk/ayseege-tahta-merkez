@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.24"
+SURUM = "19.26"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -425,6 +425,8 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
     }
     def _gonder():
         try:
+            if olay_tipi == "HEARTBEAT":
+                _time.sleep(0.3 + ((abs(hash(socket.gethostname())) % 25) * 0.1))
             ctx = ssl.create_default_context()
             veri_bytes = json.dumps(paket, ensure_ascii=False).encode("utf-8")
             ct = "text/plain; charset=utf-8" if "ntfy.sh" in hedef_url else "application/json; charset=utf-8"
@@ -3492,8 +3494,9 @@ class AkilliTahtaKilidi:
         simdi_epoch = _time.time()
         if int(simdi_epoch) % 20 == 0:
             self._canli_durum_raporla_baslat()
-        if simdi_epoch - self._son_heartbeat_ts >= 45.0:
+        if simdi_epoch - self._son_heartbeat_ts >= getattr(self, "_hb_aralik_sn", 120.0):
             self._son_heartbeat_ts = simdi_epoch
+            self._hb_aralik_sn = 115.0 + (hash(socket.gethostname()) % 20)
             ozet_hb = f"M:{self._son_raporlanan_mesaj_hash or '-'}|B:{self._son_raporlanan_belge_hash or '-'}|U:{self._son_raporlanan_url_hash or '-'}"
             telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", "Çevrimiçi", ozet_hb, self._son_raporlanan_belge_durum, self.kilitli)
         self.root.after(1000, self.zaman_kontrol)
