@@ -1,4 +1,13 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "uzak_komut": "KILITLE",
+      "uzak_komut_id": "20261216134103",
+      "_otomatik_uzak_komut": true
+    }
+  ],
+  "imza_sha256": "82a2aa789accfca09820830ef38f575122d6c392d06d1a111692cdefb5e040d2"
 }
