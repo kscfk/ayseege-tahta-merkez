@@ -8,8 +8,8 @@
   "tema": "Obsidyen Koyu",
   "duyuru": "",
   "kayan_yazi": "",
-  "kayan_yazi_konum": "orta",
-  "kayan_yazi_ofset_px": -30,
+  "kayan_yazi_konum": "alt",
+  "kayan_yazi_ofset_px": 0,
   "yayin_ortami": "derste",
   "yayin_baslangic": "",
   "yayin_bitis": "",
@@ -538,11 +538,9 @@
       "Millî şairimiz Mehmet Akif Ersoy'u rahmet, saygı ve minnetle anıyoruz."
     ]
   },
-  "silinecek_dosyalar": [
-    "20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
-    "11_Web_Tabanli_Uygulama_Gelistirme.pdf"
-  ],
+  "silinecek_dosyalar": [],
   "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
+  "telemetri_url": "",
   "ders_araliklari": [
     [
       "08:30",
@@ -615,5 +613,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "18b90764b4b90238a6a062b405ee59af8e727f1f38681966568fda05bcf20d28"
+  "imza_sha256": "a6251c89030a0f86247c96d18fb285244e29a3b745b36693177897f68f812de3"
 }
