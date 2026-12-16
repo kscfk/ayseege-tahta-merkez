@@ -4,18 +4,18 @@
       "hedef": [
         "BTA"
       ],
-      "medya_url": "",
+      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
       "medya_tipi": "belge",
-      "medya_adi": "",
+      "medya_adi": "11_Web_Tabanli_Uygulama_Gelistirme.pdf",
       "medya_aksiyon": "ac",
       "medya_modu": "derste",
-      "medya_baslangic": "2026-12-16 08:24",
-      "medya_bitis": "2026-12-16 08:27",
+      "medya_baslangic": "2026-12-16 08:29",
+      "medya_bitis": "2026-12-16 08:34",
       "medya_bitis_modu": "tarih_saat",
-      "link_url": "https://www.youtube.com/watch?v=9UmkF77bQjs&t=1s",
+      "link_url": "",
       "youtube_url": "",
-      "link_aciklama": "Mebi NAsıl Kullanılır"
+      "link_aciklama": ""
     }
   ],
-  "imza_sha256": "311200a6b411872a0bfc3b002b6f5a34f51901f3b5c5774c5ee9f32b56a0d417"
+  "imza_sha256": "90732d04a38d56fe9002e99301f7c0b66cf9717c7b409870bd68170bf9351ac9"
 }
