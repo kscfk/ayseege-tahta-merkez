@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.26"
+SURUM = "19.29"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -426,7 +426,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
     def _gonder():
         try:
             if olay_tipi == "HEARTBEAT":
-                _time.sleep(0.3 + ((abs(hash(socket.gethostname())) % 25) * 0.1))
+                _time.sleep(0.2 + ((abs(hash(socket.gethostname())) % 15) * 0.1))
             ctx = ssl.create_default_context()
             veri_bytes = json.dumps(paket, ensure_ascii=False).encode("utf-8")
             ct = "text/plain; charset=utf-8" if "ntfy.sh" in hedef_url else "application/json; charset=utf-8"
@@ -439,12 +439,11 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=8, context=ctx):
+            with urllib.request.urlopen(req, timeout=10, context=ctx):
                 pass
         except Exception:
             pass
     threading.Thread(target=_gonder, daemon=True).start()
-
 def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
     """GitHub ayarlar_merkez.json içindeki genel okul ayarlarını temel ayarların üzerine uygular."""
     sonuc = dict(temel_ayar)
@@ -487,7 +486,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
         "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "uyari_saniye",
         "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
-        "hafta_sonu_kilitli", "tema", "kilit_pasif", "yeniden_tetikle_id"
+        "hafta_sonu_kilitli", "tema", "kilit_pasif", "yeniden_tetikle_id", "uzak_komut", "uzak_komut_id"
     )
     for kural in kurallar:
         if not isinstance(kural, dict):
@@ -2874,6 +2873,22 @@ class AkilliTahtaKilidi:
         elif yeni_ayar == self.ayarlar:
             return
         self.ayarlar = yeni_ayar
+        komut_id = str(yeni_ayar.get("uzak_komut_id") or "")
+        komut_ad = str(yeni_ayar.get("uzak_komut") or "").strip().upper()
+        if komut_id and komut_ad and komut_id != getattr(self, "_son_uzak_komut_id", ""):
+            self._son_uzak_komut_id = komut_id
+            if komut_ad == "MESAJ_TEMIZLE":
+                self._aktif_kayan_metin = ""
+                self._aktif_kayan_anahtar = ""
+                self._kapatilan_baglanti_anahtar = self._aktif_baglanti_anahtar
+                if self.kayan_pencere is not None:
+                    try:
+                        self.kayan_pencere.withdraw()
+                    except Exception:
+                        pass
+                self._baglanti_kart_gizle()
+            else:
+                self._uzaktan_komut_uygula(komut_ad)
         if self.ayarlar.get("tema") != eski_tema:
             self.temayi_uygula(self.ayarlar["tema"])
         simdi = datetime.now()
@@ -3494,11 +3509,13 @@ class AkilliTahtaKilidi:
         simdi_epoch = _time.time()
         if int(simdi_epoch) % 20 == 0:
             self._canli_durum_raporla_baslat()
-        if simdi_epoch - self._son_heartbeat_ts >= getattr(self, "_hb_aralik_sn", 120.0):
+        if self._son_heartbeat_ts == 0.0 or (simdi_epoch - self._son_heartbeat_ts >= getattr(self, "_hb_aralik_sn", 300.0)):
+            ilk_acilis_mi = (self._son_heartbeat_ts == 0.0)
             self._son_heartbeat_ts = simdi_epoch
-            self._hb_aralik_sn = 115.0 + (hash(socket.gethostname()) % 20)
+            self._hb_aralik_sn = 290.0 + (abs(hash(socket.gethostname())) % 25)
             ozet_hb = f"M:{self._son_raporlanan_mesaj_hash or '-'}|B:{self._son_raporlanan_belge_hash or '-'}|U:{self._son_raporlanan_url_hash or '-'}"
-            telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", "Çevrimiçi", ozet_hb, self._son_raporlanan_belge_durum, self.kilitli)
+            durum_hb = "Açılış Sinyali" if ilk_acilis_mi else "Çevrimiçi"
+            telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", durum_hb, ozet_hb, self._son_raporlanan_belge_durum, self.kilitli)
         self.root.after(1000, self.zaman_kontrol)
 def sinyalleri_engelle():
     for sig_adi in ("SIGINT", "SIGTSTP", "SIGHUP", "SIGQUIT"):
