@@ -2,33 +2,18 @@
   "kurallar": [
     {
       "hedef": [
-        "BTA"
-      ],
-      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261215_154200_11_Web_Tabanli_Uygulama_Gelistirme.pdf",
-      "medya_tipi": "belge",
-      "medya_adi": "11_Web_Tabanli_Uygulama_Gelistirme.pdf",
-      "medya_aksiyon": "ac",
-      "medya_modu": "derste",
-      "medya_baslangic": "2026-12-16 08:29",
-      "medya_bitis": "2026-12-16 08:34",
-      "medya_bitis_modu": "tarih_saat",
-      "link_url": "",
-      "youtube_url": "",
-      "link_aciklama": ""
-    },
-    {
-      "hedef": [
+        "10-Bilişim",
         "11-Bilişim",
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-16 08:20 | 2026-12-16 08:25] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
+      "kayan_yazi": "[2026-12-16 10:06 | 2026-12-16 10:09] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
       "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -60,
+      "kayan_yazi_ofset_px": 0,
       "yayin_ortami": "teneffuste",
-      "yayin_baslangic": "2026-12-16 08:20",
-      "yayin_bitis": "2026-12-16 08:25",
+      "yayin_baslangic": "2026-12-16 10:06",
+      "yayin_bitis": "2026-12-16 10:09",
       "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "27ac4ae23ea4ae6edc86e46b9f44f4e89653aba521f8e0e4d738983b664b002d"
+  "imza_sha256": "79e86f74e6d56c69ae4e875fe12a87c813d28aaa61342a53280809ff2869697d"
 }
