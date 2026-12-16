@@ -11,7 +11,15 @@
       "yayin_baslangic": "2026-12-16 13:20",
       "yayin_bitis": "2026-12-16 13:39",
       "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "uzak_komut": "KILITLE",
+      "uzak_komut_id": "20261216132455",
+      "_otomatik_uzak_komut": true
     }
   ],
-  "imza_sha256": "998e633d0c21f1575d1776ac2e3bfdb15f1987ef3fae6f303f46299e26a534a3"
+  "imza_sha256": "74cbf27cb6a554a83aa7e7f698d91d9fa220df712c2b60cc44a0367cfd84756f"
 }
