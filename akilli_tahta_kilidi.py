@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.30"
+SURUM = "19.31"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -441,6 +441,59 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
             )
             with urllib.request.urlopen(req, timeout=10, context=ctx):
                 pass
+        except Exception:
+            pass
+        # Yedek kanal: ayar icinde gh_token ve gh_repo varsa canli_durum.json dosyasini dogrudan GitHub'a yazar
+        try:
+            gh_tok = re.sub(r"\s+", "", str(ayar.get("gh_token") or ""))
+            gh_rep = str(ayar.get("gh_repo") or "").strip().strip("/")
+            gh_br = str(ayar.get("gh_branch") or "main").strip() or "main"
+            if gh_tok and gh_rep:
+                api_u = f"https://api.github.com/repos/{gh_rep}/contents/canli_durum.json"
+                ctx_g = ssl.create_default_context()
+                mevcut_sha = None
+                mevcut_kayitlar = {}
+                try:
+                    req_g = urllib.request.Request(
+                        f"{api_u}?ref={urllib.parse.quote(gh_br)}",
+                        headers={
+                            "Accept": "application/vnd.github+json",
+                            "Authorization": f"Bearer {gh_tok}",
+                            "User-Agent": f"AyseEgeTahtaTelemetri/{SURUM}",
+                        },
+                    )
+                    with urllib.request.urlopen(req_g, timeout=10, context=ctx_g) as rg:
+                        dg = json.loads(rg.read().decode("utf-8"))
+                    if isinstance(dg, dict):
+                        mevcut_sha = dg.get("sha")
+                        if dg.get("content"):
+                            raw_ic = json.loads(base64.b64decode(dg["content"]).decode("utf-8"))
+                            if isinstance(raw_ic, dict) and isinstance(raw_ic.get("kayitlar"), dict):
+                                mevcut_kayitlar = raw_ic["kayitlar"]
+                except Exception:
+                    pass
+                mevcut_kayitlar[sinif_adi_normalize(sinif_ad)] = paket
+                body_bytes = json.dumps({"kayitlar": mevcut_kayitlar}, ensure_ascii=False, indent=2).encode("utf-8")
+                put_payload = {
+                    "message": f"Canli durum: {sinif_ad}",
+                    "content": base64.b64encode(body_bytes).decode("ascii"),
+                    "branch": gh_br,
+                }
+                if mevcut_sha:
+                    put_payload["sha"] = mevcut_sha
+                req_p = urllib.request.Request(
+                    api_u,
+                    data=json.dumps(put_payload).encode("utf-8"),
+                    headers={
+                        "Accept": "application/vnd.github+json",
+                        "Authorization": f"Bearer {gh_tok}",
+                        "Content-Type": "application/json; charset=utf-8",
+                        "User-Agent": f"AyseEgeTahtaTelemetri/{SURUM}",
+                    },
+                    method="PUT",
+                )
+                with urllib.request.urlopen(req_p, timeout=10, context=ctx_g):
+                    pass
         except Exception:
             pass
     threading.Thread(target=_gonder, daemon=True).start()
@@ -3371,8 +3424,21 @@ class AkilliTahtaKilidi:
             self.kilidi_ac()
         elif komut == "YENIDEN_BASLAT":
             if os.name != "nt":
+                for r_cmd in (
+                    ["systemctl", "reboot", "-i"],
+                    ["systemctl", "reboot"],
+                    ["sudo", "-n", "systemctl", "reboot"],
+                    ["loginctl", "reboot"],
+                    ["shutdown", "-r", "now"],
+                    ["/sbin/reboot"],
+                ):
+                    try:
+                        subprocess.Popen(r_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+                    except OSError:
+                        continue
+            else:
                 try:
-                    subprocess.Popen(["systemctl", "reboot"])
+                    subprocess.Popen(["shutdown", "/r", "/t", "0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 except OSError:
                     pass
     def zaman_kontrol(self):
