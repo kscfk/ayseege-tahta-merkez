@@ -9,7 +9,7 @@
   "duyuru": "",
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
-  "kayan_yazi_ofset_px": 0,
+  "kayan_yazi_ofset_px": -60,
   "yayin_ortami": "derste",
   "yayin_baslangic": "",
   "yayin_bitis": "",
@@ -613,5 +613,5 @@
   ],
   "duyuru_baslangic": "",
   "duyuru_bitis": "",
-  "imza_sha256": "a6251c89030a0f86247c96d18fb285244e29a3b745b36693177897f68f812de3"
+  "imza_sha256": "051e21874b9a4376914ff858af7596dda0f1d4dfd1a3803b1aca0361e236e6b7"
 }
