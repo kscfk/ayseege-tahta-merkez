@@ -4,14 +4,14 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-15 15:50 | 2026-12-15 15:52] Github işlemlerinizi yapmayı unutmayın..! 11 Bilişim Sınıfı",
-      "kayan_yazi_konum": "orta",
-      "kayan_yazi_ofset_px": -30,
+      "kayan_yazi": "[2026-12-16 08:11 | 2026-12-16 08:21] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
       "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-15 15:50",
-      "yayin_bitis": "2026-12-15 15:52",
+      "yayin_baslangic": "2026-12-16 08:11",
+      "yayin_bitis": "2026-12-16 08:21",
       "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "16248c3d83547ed2f7c63aeb9242e3a8789345a736ddb5e0487df6a4cda0f0a0"
+  "imza_sha256": "705575ee8a397a893c242e152e1518fb5159550980ad5364ec429c90a45e9901"
 }
