@@ -2,12 +2,16 @@
   "kurallar": [
     {
       "hedef": [
-        "BTA"
+        "*"
       ],
-      "uzak_komut": "KILIT_AC",
-      "uzak_komut_id": "20261216131607",
-      "_otomatik_uzak_komut": true
+      "kayan_yazi": "[2026-12-16 13:20 | 2026-12-16 13:39] MEBİ ile Üniversite Hazırlık Çalışmalarını Yapmayı Unutmayınız..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "teneffuste",
+      "yayin_baslangic": "2026-12-16 13:20",
+      "yayin_bitis": "2026-12-16 13:39",
+      "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "82e0862775a8f21b35aaf6221e6d7a91ec4fa501dda26877a79825055c032ae0"
+  "imza_sha256": "998e633d0c21f1575d1776ac2e3bfdb15f1987ef3fae6f303f46299e26a534a3"
 }
