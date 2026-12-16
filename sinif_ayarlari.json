@@ -4,14 +4,18 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-16 08:19 | 2026-12-16 08:21] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-16 08:19",
-      "yayin_bitis": "2026-12-16 08:21",
-      "yayin_bitis_modu": "tarih_saat"
+      "medya_url": "",
+      "medya_tipi": "belge",
+      "medya_adi": "",
+      "medya_aksiyon": "ac",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-16 08:24",
+      "medya_bitis": "2026-12-16 08:27",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "https://www.youtube.com/watch?v=9UmkF77bQjs&t=1s",
+      "youtube_url": "",
+      "link_aciklama": "Mebi NAsıl Kullanılır"
     }
   ],
-  "imza_sha256": "1ca72f7c70ebefa2f17efcf1c9e58129fd73d40f608785e7f29cc130d751281f"
+  "imza_sha256": "311200a6b411872a0bfc3b002b6f5a34f51901f3b5c5774c5ee9f32b56a0d417"
 }
