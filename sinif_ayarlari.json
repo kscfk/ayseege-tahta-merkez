@@ -19,7 +19,31 @@
       "uzak_komut": "YENIDEN_BASLAT",
       "uzak_komut_id": "20261216133035",
       "_otomatik_uzak_komut": true
+    },
+    {
+      "hedef": [
+        "9-Bilişim",
+        "9-Büro",
+        "9-Çocuk",
+        "9-Grafik",
+        "10-Bilişim",
+        "10-Büro",
+        "10-Çocuk",
+        "10-Grafik",
+        "10-Yiyecek",
+        "11-A",
+        "11-Bilişim",
+        "11-Büro",
+        "11-Çocuk",
+        "11-Grafik",
+        "11-Yiyecek",
+        "12-Grafik-Büro",
+        "BTA",
+        "Yiyecek"
+      ],
+      "yeniden_tetikle_id": "20261216133601",
+      "_otomatik_tekrar_tetik": true
     }
   ],
-  "imza_sha256": "75f9d743434179e85306b9ebb75a4034d8bbe9071f68ccff62afa8e2384adbb9"
+  "imza_sha256": "d5c7bdaad0c752930557953adfc1bbd016634a84a187408b8724e1a1942c7166"
 }
