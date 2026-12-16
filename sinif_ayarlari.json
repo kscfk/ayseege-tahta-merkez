@@ -4,14 +4,14 @@
       "hedef": [
         "BTA"
       ],
-      "kayan_yazi": "[2026-12-16 08:11 | 2026-12-16 08:21] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
+      "kayan_yazi": "[2026-12-16 08:19 | 2026-12-16 08:21] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
       "kayan_yazi_konum": "alt",
       "kayan_yazi_ofset_px": 0,
       "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-16 08:11",
+      "yayin_baslangic": "2026-12-16 08:19",
       "yayin_bitis": "2026-12-16 08:21",
       "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "705575ee8a397a893c242e152e1518fb5159550980ad5364ec429c90a45e9901"
+  "imza_sha256": "1ca72f7c70ebefa2f17efcf1c9e58129fd73d40f608785e7f29cc130d751281f"
 }
