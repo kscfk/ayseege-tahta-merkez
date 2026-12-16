@@ -15,7 +15,19 @@
       "link_url": "",
       "youtube_url": "",
       "link_aciklama": ""
+    },
+    {
+      "hedef": [
+        "11-Bilişim"
+      ],
+      "kayan_yazi": "[2026-12-16 08:30 | 2026-12-16 08:35] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": -60,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-16 08:30",
+      "yayin_bitis": "2026-12-16 08:35",
+      "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "90732d04a38d56fe9002e99301f7c0b66cf9717c7b409870bd68170bf9351ac9"
+  "imza_sha256": "3f5080de429baf173a042cb574f199bf236ca0adf157f2e1915a448823530cf8"
 }
