@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.22"
+SURUM = "19.24"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -454,7 +454,7 @@ def merkez_ayarlari_uygula(temel_ayar: dict, merkez_veri: dict) -> dict:
         "tema", "duyuru", "duyuru_baslangic", "duyuru_bitis", "kayan_yazi",
         "kayan_yazi_konum", "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu", "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "gunluk_ders_programlari", "sifre_ayni_mi",
         "ozel_bilmeceler", "ozel_sozler", "ozel_gunler", "silinecek_dosyalar",
-        "form_url", "telemetri_url", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
+        "form_url", "telemetri_url", "yeniden_tetikle_id", "ders_araliklari", "yetkili_kullanicilar", "egitim_kullanicilari"
     )
     for alan in izinli_genel:
         if alan in merkez_veri and merkez_veri[alan] not in (None, ""):
@@ -485,7 +485,7 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
         "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "uyari_saniye",
         "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
-        "hafta_sonu_kilitli", "tema", "kilit_pasif"
+        "hafta_sonu_kilitli", "tema", "kilit_pasif", "yeniden_tetikle_id"
     )
     for kural in kurallar:
         if not isinstance(kural, dict):
@@ -1322,16 +1322,11 @@ class AkilliTahtaKilidi:
         except OSError:
             pass
     def _kayan_yazi_penceresi_olustur(self):
-        h = 68
+        h = 72
         y = max(0, self.ekran_h - h)
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
         pencere.attributes("-topmost", True)
-        try:
-            # Yarı şeffaf şerit (Pardus kompozitör destekliyorsa %78 opaklık)
-            pencere.attributes("-alpha", 0.78)
-        except tk.TclError:
-            pass
         pencere.protocol("WM_DELETE_WINDOW", self.engelle)
         pencere.configure(bg="#0B1120")
         pencere.geometry(f"{self.ekran_w}x{h}+0+{y}")
@@ -1344,23 +1339,24 @@ class AkilliTahtaKilidi:
             bd=0,
         )
         tuval.pack(fill="both", expand=True)
-        # Üstte ince parlak vurgu çizgisi
-        tuval.create_rectangle(0, 0, self.ekran_w, 3, fill="#F59E0B", outline="")
+        # Üstte ve altta kalın parlak sarı (#F59E0B) şerit çizgisi
+        tuval.create_rectangle(0, 0, self.ekran_w, 4, fill="#F59E0B", outline="")
+        tuval.create_rectangle(0, h - 4, self.ekran_w, h, fill="#F59E0B", outline="")
         # Belirginlik için koyu gölge + parlak yüksek kontrastlı ana yazı
         golge_id = tuval.create_text(
             self.ekran_w + 42,
-            (h // 2) + 3,
+            (h // 2) + 2,
             text="",
             anchor="w",
-            font=("DejaVu Sans", 28, "bold"),
+            font=("DejaVu Sans", 27, "bold"),
             fill="#000000",
         )
         metin_id = tuval.create_text(
             self.ekran_w + 40,
-            (h // 2) + 1,
+            (h // 2),
             text="",
             anchor="w",
-            font=("DejaVu Sans", 28, "bold"),
+            font=("DejaVu Sans", 27, "bold"),
             fill="#FFF7CC",
         )
         pencere.withdraw()
@@ -1369,6 +1365,8 @@ class AkilliTahtaKilidi:
         self.kayan_golge_id = golge_id
         self.kayan_metin_id = metin_id
         self._kayan_x = float(self.ekran_w + 40)
+        self._kayan_son_geo = ""
+        self._kayan_son_lift_ts = 0.0
     def _kayan_yazi_durumu_guncelle(self, simdi_dt: datetime = None):
         if self.kayan_pencere is None:
             return
@@ -1416,23 +1414,28 @@ class AkilliTahtaKilidi:
                     self._kayan_x = float(self.ekran_w + 30)
                     self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
                     self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
-                konum = (self.ayarlar.get("kayan_yazi_konum") or "alt").strip().lower()
-                ofset_px = int(self.ayarlar.get("kayan_yazi_ofset_px") or 0)
-                h_band = 68
-                if konum == "ust":
-                    y_pos = 0
-                elif konum == "orta":
-                    y_pos = max(0, (self.ekran_h - h_band) // 2)
-                else:
+                h_band = 72
+                if self.kilitli:
+                    # Kilit ekranında konum sabit en alttadır ve değişmez
                     y_pos = max(0, self.ekran_h - h_band)
-                y_pos = max(0, min(self.ekran_h - h_band, y_pos + ofset_px))
+                else:
+                    konum = (self.ayarlar.get("kayan_yazi_konum") or "alt").strip().lower()
+                    ofset_px = int(self.ayarlar.get("kayan_yazi_ofset_px") or 0)
+                    if konum == "ust":
+                        y_pos = 0
+                    elif konum == "orta":
+                        y_pos = max(0, (self.ekran_h - h_band) // 2)
+                    else:
+                        y_pos = max(0, self.ekran_h - h_band)
+                    y_pos = max(0, min(self.ekran_h - h_band, y_pos + ofset_px))
                 hedef_geo = f"{self.ekran_w}x{h_band}+0+{y_pos}"
-                if self.kayan_pencere.geometry() != hedef_geo:
+                if getattr(self, "_kayan_son_geo", "") != hedef_geo:
+                    self._kayan_son_geo = hedef_geo
                     self.kayan_pencere.geometry(hedef_geo)
                 if not self.kayan_pencere.winfo_viewable():
                     self.kayan_pencere.deiconify()
-                self.kayan_pencere.attributes("-topmost", True)
-                self.kayan_pencere.lift()
+                    self.kayan_pencere.attributes("-topmost", True)
+                    self.kayan_pencere.lift()
                 m_hash = hashlib.sha256(metin.encode("utf-8")).hexdigest()[:12]
                 if m_hash != self._son_raporlanan_mesaj_hash:
                     self._son_raporlanan_mesaj_hash = m_hash
@@ -1447,16 +1450,16 @@ class AkilliTahtaKilidi:
         if self.kayan_pencere is not None and self._aktif_kayan_metin:
             try:
                 if self.kayan_pencere.winfo_viewable():
-                    # Orta hızda akıcı kayma (~100 px/sn, 50 FPS)
-                    self._kayan_x -= 2.0
-                    bbox = self.kayan_tuval.bbox(self.kayan_metin_id)
-                    if bbox and bbox[2] < -30:
+                    self._kayan_x -= 3.2
+                    tahmini_genislik = max(300, len(self._aktif_kayan_metin) * 19 + 120)
+                    if self._kayan_x < -tahmini_genislik:
                         self._kayan_x = float(self.ekran_w + 30)
-                    self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
-                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
+                    ix = int(self._kayan_x)
+                    self.kayan_tuval.coords(self.kayan_golge_id, ix + 2, 38)
+                    self.kayan_tuval.coords(self.kayan_metin_id, ix, 36)
             except tk.TclError:
                 pass
-        self.root.after(20, self._kayan_yazi_animasyon)
+        self.root.after(33, self._kayan_yazi_animasyon)
     def _arayuzu_olustur(self):
         t = self.tema
         logo_boyut = max(230, min(330, int(min(self.ekran_w, self.ekran_h) * 0.31)))
@@ -1633,7 +1636,7 @@ class AkilliTahtaKilidi:
         self.sag_yazi_lbl.pack(pady=(10, 0))
         # ALT BÖLÜM: ZEKA BİLMECESİ + MEB GÜN/SÖZ BANDI + © 2026 TELİF
         self.alt_cerceve = tk.Frame(self.root, bg=t["BG_ANA"])
-        self.alt_cerceve.pack(side="bottom", fill="x", padx=54, pady=(2, 12))
+        self.alt_cerceve.pack(side="bottom", fill="x", padx=54, pady=(2, 82))
         self.bilmece_kart = tk.Frame(
             self.alt_cerceve, bg=t["BG_BILMECE"], highlightbackground=t["KENAR"], highlightthickness=1, padx=22, pady=10
         )
@@ -2857,7 +2860,16 @@ class AkilliTahtaKilidi:
     def _sinif_kurallarini_yenile(self):
         eski_tema = self.ayarlar.get("tema")
         yeni_ayar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
-        if yeni_ayar == self.ayarlar:
+        yeni_tetik = str(yeni_ayar.get("yeniden_tetikle_id") or "")
+        if yeni_tetik and yeni_tetik != getattr(self, "_son_yeniden_tetikle_id", ""):
+            self._son_yeniden_tetikle_id = yeni_tetik
+            self._son_raporlanan_mesaj_hash = ""
+            self._son_raporlanan_belge_hash = ""
+            self._son_raporlanan_url_hash = ""
+            self._son_medya_url = ""
+            self._kapatilan_baglanti_anahtar = ""
+            self._aktif_kayan_anahtar = ""
+        elif yeni_ayar == self.ayarlar:
             return
         self.ayarlar = yeni_ayar
         if self.ayarlar.get("tema") != eski_tema:
@@ -2868,6 +2880,8 @@ class AkilliTahtaKilidi:
         self._silinecek_dosyalari_temizle()
         self._medya_kontrol_et()
         self._baglanti_ve_youtube_kontrol_et()
+        ozet_hb = f"M:{self._son_raporlanan_mesaj_hash or '-'}|B:{self._son_raporlanan_belge_hash or '-'}|U:{self._son_raporlanan_url_hash or '-'}"
+        telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", "Çevrimiçi", ozet_hb, self._son_raporlanan_belge_durum, self.kilitli)
     def _form_bildirim_kontrol_baslat(self, zorla: bool = False):
         if self._form_gonderim_calisiyor:
             return
@@ -3216,13 +3230,23 @@ class AkilliTahtaKilidi:
                     self.root.deiconify()
                     self.root.geometry(f"{self.ekran_w}x{self.ekran_h}+0+0")
                     self._global_yakala()
-                self.root.attributes("-topmost", True)
-                self.root.lift()
-                if self.kayan_pencere is not None and self._aktif_kayan_metin:
-                    if not self.kayan_pencere.winfo_viewable():
+                    self.root.attributes("-topmost", True)
+                    self.root.lift()
+                    if self.kayan_pencere is not None and self._aktif_kayan_metin:
                         self.kayan_pencere.deiconify()
-                    self.kayan_pencere.attributes("-topmost", True)
-                    self.kayan_pencere.lift()
+                        self.kayan_pencere.attributes("-topmost", True)
+                        self.kayan_pencere.lift()
+                else:
+                    simdi_odak_ts = _time.time()
+                    if self.kayan_pencere is not None and self._aktif_kayan_metin:
+                        if not self.kayan_pencere.winfo_viewable():
+                            self.kayan_pencere.deiconify()
+                            self.kayan_pencere.attributes("-topmost", True)
+                            self.kayan_pencere.lift()
+                        elif simdi_odak_ts - getattr(self, "_kayan_son_lift_ts", 0.0) >= 3.0:
+                            self._kayan_son_lift_ts = simdi_odak_ts
+                            self.kayan_pencere.attributes("-topmost", True)
+                            self.kayan_pencere.lift()
             except tk.TclError:
                 pass
         elif panel_acik:
