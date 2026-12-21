@@ -44,7 +44,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.31"
+SURUM = "19.33"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1214,6 +1214,13 @@ class AkilliTahtaKilidi:
         self._kayan_x = 0.0
         self.ekran_w = self.root.winfo_screenwidth()
         self.ekran_h = self.root.winfo_screenheight()
+        # Vestel (1920x1080) icin olcek=1.0 (degismez), Aidata 4K (3840x2160) icin otomatik buyutme
+        self._olcek = max(1.0, min(2.0, min(self.ekran_w / 1920.0, self.ekran_h / 1080.0)))
+        self.hatirlatma_pencere = None
+        self._hatirlatma_ders_anahtar = ""
+        self._hatirlatma_180_gosterildi = False
+        self._hatirlatma_ek_sn = 0
+        self._hatirlatma_ek_gosterildi = False
         self.root.protocol("WM_DELETE_WINDOW", self.engelle)
         self._kisayollari_engelle()
         self.root.withdraw()
@@ -1347,6 +1354,17 @@ class AkilliTahtaKilidi:
             self.uyari_pencere.lift()
         except tk.TclError:
             pass
+    def _fs(self, pt: int) -> int:
+        """1920x1080 ekranda ayni kalir; 4K (Aidata) ekranlarda orantili buyur."""
+        if self._olcek <= 1.05:
+            return int(pt)
+        return max(int(pt), int(round(pt * (1.0 + (self._olcek - 1.0) * 0.85))))
+
+    def _px(self, val: int) -> int:
+        if self._olcek <= 1.05:
+            return int(val)
+        return max(int(val), int(round(val * self._olcek)))
+
     def _uyari_gizle(self):
         if self.uyari_pencere is None:
             return
@@ -1355,6 +1373,119 @@ class AkilliTahtaKilidi:
                 self.uyari_pencere.withdraw()
         except tk.TclError:
             pass
+
+    def _hatirlatma_kapat(self):
+        if getattr(self, "hatirlatma_pencere", None) is not None:
+            try:
+                self.hatirlatma_pencere.destroy()
+            except tk.TclError:
+                pass
+            self.hatirlatma_pencere = None
+
+    def _ders_sonu_hatirlatma_goster(self, ilk_mi: bool = True, kalan_sn_etiket: int = 180):
+        self._hatirlatma_kapat()
+        t = self.tema
+        w = self._px(520)
+        h = self._px(270 if ilk_mi else 190)
+        x = max(12, (self.ekran_w - w) // 2)
+        y = max(12, (self.ekran_h - h) // 2)
+
+        win = tk.Toplevel(self.root)
+        win.overrideredirect(True)
+        win.attributes("-topmost", True)
+        win.configure(bg=t["BG_KART"])
+        win.geometry(f"{w}x{h}+{x}+{y}")
+
+        cerceve = tk.Frame(
+            win,
+            bg=t["BG_KART"],
+            highlightbackground=t["ALTIN"],
+            highlightthickness=max(2, self._px(3)),
+            padx=self._px(24),
+            pady=self._px(18),
+        )
+        cerceve.pack(fill="both", expand=True)
+
+        if ilk_mi:
+            mesaj_metin = "Tahta 3 dakika sonra kilitlenecektir."
+        elif kalan_sn_etiket >= 60:
+            mesaj_metin = "Tahta 1 dakika sonra kilitlenecektir."
+        else:
+            mesaj_metin = "Tahta 30 saniye sonra kilitlenecektir."
+
+        tk.Label(
+            cerceve,
+            text="DERS SONU HATIRLATMASI",
+            font=("DejaVu Sans", self._fs(11), "bold"),
+            fg=t["ALTIN"],
+            bg=t["BG_KART"],
+        ).pack(pady=(0, self._px(6)))
+
+        tk.Label(
+            cerceve,
+            text=mesaj_metin,
+            font=("DejaVu Sans", self._fs(16), "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+            wraplength=w - self._px(56),
+            justify="center",
+        ).pack(pady=(0, self._px(12)))
+
+        secim_var = tk.IntVar(value=0)
+        if ilk_mi:
+            rf = tk.Frame(cerceve, bg=t["BG_KART"])
+            rf.pack(pady=(0, self._px(14)))
+            tk.Radiobutton(
+                rf,
+                text="1 dakika kala hatırlat",
+                variable=secim_var,
+                value=60,
+                font=("DejaVu Sans", self._fs(12), "bold"),
+                fg=t["METIN"],
+                bg=t["BG_KART"],
+                selectcolor=t["BG_GIRIS"],
+                activebackground=t["BG_KART"],
+                activeforeground=t["VURGU"],
+                cursor="hand2",
+            ).pack(anchor="w", pady=self._px(3))
+            tk.Radiobutton(
+                rf,
+                text="30 saniye kala hatırlat",
+                variable=secim_var,
+                value=30,
+                font=("DejaVu Sans", self._fs(12), "bold"),
+                fg=t["METIN"],
+                bg=t["BG_KART"],
+                selectcolor=t["BG_GIRIS"],
+                activebackground=t["BG_KART"],
+                activeforeground=t["VURGU"],
+                cursor="hand2",
+            ).pack(anchor="w", pady=self._px(3))
+
+        def _tamam():
+            if ilk_mi:
+                self._hatirlatma_ek_sn = int(secim_var.get() or 0)
+            self._hatirlatma_kapat()
+
+        tk.Button(
+            cerceve,
+            text="Tamam",
+            command=_tamam,
+            font=("DejaVu Sans", self._fs(12), "bold"),
+            fg=t["BG_ANA"],
+            bg=t["VURGU"],
+            activebackground="#7DD3FC",
+            activeforeground=t["BG_ANA"],
+            relief="flat",
+            padx=self._px(28),
+            pady=self._px(7),
+            cursor="hand2",
+        ).pack()
+
+        win.protocol("WM_DELETE_WINDOW", _tamam)
+        win.lift()
+        win.focus_force()
+        self.hatirlatma_pencere = win
     def _kayan_durum_dosyasi(self) -> str:
         return os.path.join(tempfile.gettempdir(), "akilli_tahta_kayan_durum.json")
     def _kayan_ilk_gorulme_yukle(self) -> dict:
@@ -1529,11 +1660,11 @@ class AkilliTahtaKilidi:
             self.bayrak_etiket = tk.Label(self.ust_cerceve, text="", bg=t["BG_ANA"])
             self.bayrak_etiket.pack()
         self.okul_baslik_lbl = tk.Label(
-            self.ust_cerceve, text=OKUL_ADI, font=("DejaVu Sans", 21, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
+            self.ust_cerceve, text=OKUL_ADI, font=("DejaVu Sans", self._fs(21), "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.okul_baslik_lbl.pack()
         self.bolum_baslik_lbl = tk.Label(
-            self.ust_cerceve, text=BOLUM_ADI, font=("DejaVu Sans", 14, "bold"), fg=t["VURGU"], bg=t["BG_ANA"]
+            self.ust_cerceve, text=BOLUM_ADI, font=("DejaVu Sans", self._fs(14), "bold"), fg=t["VURGU"], bg=t["BG_ANA"]
         )
         self.bolum_baslik_lbl.pack(pady=(2, 0))
         self.orta_cerceve = tk.Frame(self.root, bg=t["BG_ANA"])
@@ -1551,7 +1682,7 @@ class AkilliTahtaKilidi:
         if self._okul_logo_img:
             self.sol_logo_lbl.pack()
         self.sol_yazi_lbl = tk.Label(
-            self.sol_ic, text="Beyoğlu / Ayşe Ege MTAL", font=("DejaVu Sans", 14, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
+            self.sol_ic, text="Beyoğlu / Ayşe Ege MTAL", font=("DejaVu Sans", self._fs(14), "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.sol_yazi_lbl.pack(pady=(10, 0))
         # ORTA SÜTUN: SAAT, GERİ SAYIM VE YÖNETİCİ GİRİŞİ
@@ -1564,7 +1695,7 @@ class AkilliTahtaKilidi:
         self.durum_rozet = tk.Label(
             self.merkez_ic,
             text="TENEFFÜS ARASI — TAHTA KİLİTLİ",
-            font=("DejaVu Sans", 13, "bold"),
+            font=("DejaVu Sans", self._fs(13), "bold"),
             fg="#FFFFFF",
             bg=t["KIRMIZI"],
             padx=16,
@@ -1572,13 +1703,13 @@ class AkilliTahtaKilidi:
         )
         self.durum_rozet.pack(pady=(0, 10))
         self.saat_etiket = tk.Label(
-            self.merkez_ic, text="00:00:00", font=("DejaVu Sans", 46, "bold"), fg=t["METIN"], bg=t["BG_KART"]
+            self.merkez_ic, text="00:00:00", font=("DejaVu Sans", self._fs(46), "bold"), fg=t["METIN"], bg=t["BG_KART"]
         )
         self.saat_etiket.pack()
         self.kalan_etiket = tk.Label(
             self.merkez_ic,
             text="Ders saatinde kilit otomatik olarak açılacaktır.",
-            font=("DejaVu Sans", 14, "bold"),
+            font=("DejaVu Sans", self._fs(14), "bold"),
             fg=t["VURGU"],
             bg=t["BG_KART"],
         )
@@ -1588,7 +1719,7 @@ class AkilliTahtaKilidi:
         self.sifre_baslik_lbl = tk.Label(
             self.merkez_ic,
             text="Yönetici Şifresi ile Kilit Açma / Ayarlar",
-            font=("DejaVu Sans", 12, "bold"),
+            font=("DejaVu Sans", self._fs(12), "bold"),
             fg=t["METIN"],
             bg=t["BG_KART"],
         )
@@ -1600,7 +1731,7 @@ class AkilliTahtaKilidi:
             self.giris_satir,
             textvariable=self.sifre_var,
             show="•",
-            font=("DejaVu Sans", 17),
+            font=("DejaVu Sans", self._fs(17)),
             fg=t["METIN"],
             bg=t["BG_GIRIS"],
             insertbackground=t["METIN"],
@@ -1615,7 +1746,7 @@ class AkilliTahtaKilidi:
             self.giris_satir,
             text="Kilidi Aç",
             command=self.sifre_ile_ac,
-            font=("DejaVu Sans", 12, "bold"),
+            font=("DejaVu Sans", self._fs(12), "bold"),
             fg=t["BG_ANA"],
             bg=t["VURGU"],
             activebackground="#7DD3FC",
@@ -1630,7 +1761,7 @@ class AkilliTahtaKilidi:
             self.giris_satir,
             text="Yönetici Paneli",
             command=self.yonetici_paneli_ac,
-            font=("DejaVu Sans", 12, "bold"),
+            font=("DejaVu Sans", self._fs(12), "bold"),
             fg=t["METIN"],
             bg=t["BG_GIRIS"],
             activebackground=t["KENAR"],
@@ -1645,7 +1776,7 @@ class AkilliTahtaKilidi:
             self.merkez_ic,
             text="Ekran Klavyesini Göster",
             command=self._klavye_degistir,
-            font=("DejaVu Sans", 11),
+            font=("DejaVu Sans", self._fs(11)),
             fg=t["METIN"],
             bg=t["BG_GIRIS"],
             activebackground=t["KENAR"],
@@ -1660,7 +1791,7 @@ class AkilliTahtaKilidi:
             self.merkez_ic,
             text="Sınıf Adı Tanımla (Öğle Arası)",
             command=self.sinif_adi_tanimla_ac,
-            font=("DejaVu Sans", 11, "bold"),
+            font=("DejaVu Sans", self._fs(11), "bold"),
             fg="#05070D",
             bg=t["ALTIN"],
             activebackground="#FCD34D",
@@ -1671,7 +1802,7 @@ class AkilliTahtaKilidi:
             cursor="hand2",
         )
         self.hata_etiket = tk.Label(
-            self.merkez_ic, text="", font=("DejaVu Sans", 11, "bold"), fg="#FCA5A5", bg=t["BG_KART"]
+            self.merkez_ic, text="", font=("DejaVu Sans", self._fs(11), "bold"), fg="#FCA5A5", bg=t["BG_KART"]
         )
         self.hata_etiket.pack(pady=(2, 0))
         self.klavye_cerceve = tk.Frame(self.merkez_ic, bg=t["BG_KART"])
@@ -1685,7 +1816,7 @@ class AkilliTahtaKilidi:
         if self._bolum_logo_img:
             self.sag_logo_lbl.pack()
         self.sag_yazi_lbl = tk.Label(
-            self.sag_ic, text="Bilişim Teknolojileri Alanı", font=("DejaVu Sans", 14, "bold"), fg=t["METIN"], bg=t["BG_ANA"]
+            self.sag_ic, text="Bilişim Teknolojileri Alanı", font=("DejaVu Sans", self._fs(14), "bold"), fg=t["METIN"], bg=t["BG_ANA"]
         )
         self.sag_yazi_lbl.pack(pady=(10, 0))
         # ALT BÖLÜM: ZEKA BİLMECESİ + MEB GÜN/SÖZ BANDI + © 2026 TELİF
@@ -1698,7 +1829,7 @@ class AkilliTahtaKilidi:
         self.bilmece_soru_etiket = tk.Label(
             self.bilmece_kart,
             text="",
-            font=("DejaVu Sans", 13, "bold"),
+            font=("DejaVu Sans", self._fs(13), "bold"),
             fg=t["METIN"],
             bg=t["BG_BILMECE"],
             wraplength=max(700, int(self.ekran_w * 0.82)),
@@ -1708,7 +1839,7 @@ class AkilliTahtaKilidi:
         self.bilmece_cevap_etiket = tk.Label(
             self.bilmece_kart,
             text="",
-            font=("DejaVu Sans", 12, "bold"),
+            font=("DejaVu Sans", self._fs(12), "bold"),
             fg=t["ALT_METIN"],
             bg=t["BG_BILMECE"],
             wraplength=max(700, int(self.ekran_w * 0.82)),
@@ -1720,12 +1851,12 @@ class AkilliTahtaKilidi:
         )
         self.soz_kart.pack(fill="x", pady=(0, 8))
         self.gun_baslik_etiket = tk.Label(
-            self.soz_kart, text="", font=("DejaVu Sans", 11, "bold"), fg=t["KIRMIZI"], bg=t["BG_SOZ"]
+            self.soz_kart, text="", font=("DejaVu Sans", self._fs(11), "bold"), fg=t["KIRMIZI"], bg=t["BG_SOZ"]
         )
         self.gun_mesaj_etiket = tk.Label(
             self.soz_kart,
             text="",
-            font=("DejaVu Sans", 13, "italic"),
+            font=("DejaVu Sans", self._fs(13), "italic"),
             fg=t["METIN"],
             bg=t["BG_SOZ"],
             wraplength=max(700, int(self.ekran_w * 0.82)),
@@ -1739,7 +1870,7 @@ class AkilliTahtaKilidi:
         self.duyuru_etiket = tk.Label(
             self.duyuru_kart,
             text="",
-            font=("DejaVu Sans", 17, "bold"),
+            font=("DejaVu Sans", self._fs(17), "bold"),
             fg=t["ALTIN"],
             bg=t["BG_KART"],
             wraplength=max(760, int(self.ekran_w * 0.84)),
@@ -1747,7 +1878,7 @@ class AkilliTahtaKilidi:
         )
         self.duyuru_etiket.pack()
         self.telif_lbl = tk.Label(
-            self.alt_cerceve, text=TELIF_METNI, font=("DejaVu Sans", 11, "bold"), fg=t["ALT_METIN"], bg=t["BG_ANA"]
+            self.alt_cerceve, text=TELIF_METNI, font=("DejaVu Sans", self._fs(11), "bold"), fg=t["ALT_METIN"], bg=t["BG_ANA"]
         )
         self.telif_lbl.pack()
         self._duyuru_gorunumunu_guncelle()
@@ -1759,7 +1890,7 @@ class AkilliTahtaKilidi:
         )
         self.acilis_uyari_baslik.pack()
         self.acilis_uyari_sayac = tk.Label(
-            self.acilis_uyari_kart, text="20 saniye kaldı", font=("DejaVu Sans", 15, "bold"), fg=t["METIN"], bg=t["BG_KART"]
+            self.acilis_uyari_kart, text="20 saniye kaldı", font=("DejaVu Sans", self._fs(15), "bold"), fg=t["METIN"], bg=t["BG_KART"]
         )
         self.acilis_uyari_sayac.pack()
     def temayi_uygula(self, tema_adi: str):
@@ -3190,6 +3321,7 @@ class AkilliTahtaKilidi:
         if self.durum_rozet.cget("text") != hedef_rozet:
             self.durum_rozet.config(text=hedef_rozet)
         self._uyari_gizle()
+        self._hatirlatma_kapat()
         if self.kilitli:
             try:
                 self.root.attributes("-topmost", True)
@@ -3505,6 +3637,19 @@ class AkilliTahtaKilidi:
                 self.kilidi_ac()
             bit_dt = datetime.combine(bugun, parse_saat(bit_str))
             kalan_sn = max(0, int((bit_dt - simdi).total_seconds()))
+            if _ders_idx >= 0:
+                ders_anahtar = f"{bugun}_{_ders_idx}_{bit_str}"
+                if ders_anahtar != self._hatirlatma_ders_anahtar:
+                    self._hatirlatma_ders_anahtar = ders_anahtar
+                    self._hatirlatma_180_gosterildi = False
+                    self._hatirlatma_ek_sn = 0
+                    self._hatirlatma_ek_gosterildi = False
+                if 0 < kalan_sn <= 180 and not self._hatirlatma_180_gosterildi:
+                    self._hatirlatma_180_gosterildi = True
+                    self._ders_sonu_hatirlatma_goster(ilk_mi=True, kalan_sn_etiket=180)
+                elif self._hatirlatma_ek_sn > 0 and not self._hatirlatma_ek_gosterildi and 0 < kalan_sn <= self._hatirlatma_ek_sn:
+                    self._hatirlatma_ek_gosterildi = True
+                    self._ders_sonu_hatirlatma_goster(ilk_mi=False, kalan_sn_etiket=self._hatirlatma_ek_sn)
             if kapatma_kalan_sn is not None and 0 < kapatma_kalan_sn <= uyari_sn:
                 self._uyari_goster("TAHTA KAPANIYOR", kapatma_kalan_sn, self.tema["KIRMIZI"])
             elif _ders_idx >= 0 and 0 < kalan_sn <= uyari_sn:
