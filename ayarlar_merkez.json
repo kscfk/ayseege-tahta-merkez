@@ -27,11 +27,7 @@
   "ozel_bilmeceler": [],
   "ozel_sozler": [],
   "ozel_gunler": {},
-  "silinecek_dosyalar": [
-    "20261222_135343_Veli_Izin_Belgesi.pdf",
-    "Veli İzin Belgesi.pdf",
-    "Veli_Izin_Belgesi.pdf"
-  ],
+  "silinecek_dosyalar": [],
   "form_url": "https://docs.google.com/forms/d/e/1FAIpQLScs8-PCucyLR_T8hvoFCNtpCZQ5qsc0Wt44ZbboZXUC352ixw/viewform?usp=publish-editor",
   "telemetri_url": "",
   "ders_araliklari": [
@@ -95,5 +91,5 @@
   "kilit_giris_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
   "kilit_acma_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
   "sifre_ayni_mi": true,
-  "imza_sha256": "9cf65e812f56f3a0d237caf7b9c4adb238d63f0ffc0d2e9b27de04bd78ec83c1"
+  "imza_sha256": "42f1b0456e76fc9fe2d5ef6984e392a29c4ea750134260a92800640c238a9395"
 }
