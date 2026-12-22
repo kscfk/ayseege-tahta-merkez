@@ -1,42 +1,4 @@
 {
-  "kurallar": [
-    {
-      "hedef": [
-        "9-Grafik"
-      ],
-      "kayan_yazi": "[2026-12-22 10:43 | 2026-12-22 10:48] 9 Grafik Sınıfı",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -60,
-      "yayin_ortami": "derste",
-      "yayin_baslangic": "2026-12-22 10:43",
-      "yayin_bitis": "2026-12-22 10:48",
-      "yayin_bitis_modu": "tarih_saat"
-    },
-    {
-      "hedef": [
-        "BTA"
-      ],
-      "kayan_yazi": "[2026-12-22 10:44 | 2026-12-22 11:05] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
-      "yayin_ortami": "her_zaman",
-      "yayin_baslangic": "2026-12-22 10:44",
-      "yayin_bitis": "2026-12-22 11:05",
-      "yayin_bitis_modu": "tarih_saat"
-    },
-    {
-      "hedef": [
-        "9-Bilişim",
-        "10-Bilişim"
-      ],
-      "kayan_yazi": "[2026-12-22 10:50 | 2026-12-22 11:00] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
-      "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": 0,
-      "yayin_ortami": "teneffuste",
-      "yayin_baslangic": "2026-12-22 10:50",
-      "yayin_bitis": "2026-12-22 11:00",
-      "yayin_bitis_modu": "tarih_saat"
-    }
-  ],
-  "imza_sha256": "47fc92283fea68501200b79fcf124513ebbe262c3451f1cc482faa1d78cc26e0"
+  "kurallar": [],
+  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
 }
