@@ -9,7 +9,7 @@
   "duyuru": "",
   "kayan_yazi": "",
   "kayan_yazi_konum": "alt",
-  "kayan_yazi_ofset_px": 0,
+  "kayan_yazi_ofset_px": -60,
   "yayin_ortami": "derste",
   "yayin_baslangic": "",
   "yayin_bitis": "",
@@ -91,5 +91,5 @@
   "kilit_giris_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
   "kilit_acma_sifre_hash": "460cb5cac30a73f7073c0c9df6090dddde93bc177887531b8e950431ccb17c89",
   "sifre_ayni_mi": true,
-  "imza_sha256": "512f9a5091177bd4481ef4e87ca5665a98ad2e95cb4e5c4f665082ffee90bbf3"
+  "imza_sha256": "42f1b0456e76fc9fe2d5ef6984e392a29c4ea750134260a92800640c238a9395"
 }
