@@ -6,6 +6,10 @@ Okul             : Beyoğlu / Ayşe Ege Mesleki ve Teknik Anadolu Lisesi - Bili�
 Telif Hakkı      : © 2026 Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)
 """
 import getpass
+import base64
+import math
+import struct
+import wave
 import hashlib
 import json
 import os
@@ -44,7 +48,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.33"
+SURUM = "19.36"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1382,8 +1386,101 @@ class AkilliTahtaKilidi:
                 pass
             self.hatirlatma_pencere = None
 
+    def _uyari_wav_hazirla(self) -> str:
+        """Harici dosya gerektirmeden yumusak, net iki tonlu bildirim zil sesi (.wav) uretir."""
+        wav_yol = os.path.join(tempfile.gettempdir(), "akilli_tahta_uyari_sesi_v1.wav")
+        if os.path.exists(wav_yol) and os.path.getsize(wav_yol) > 1000:
+            return wav_yol
+        try:
+            sr = 22050
+            # Iki tonlu net bildirim sesi: A5 (880 Hz) -> D6 (1174.66 Hz), kisa tekrar
+            notalar = [
+                (880.0, 0.18, 0.48),
+                (0.0, 0.05, 0.0),
+                (1174.66, 0.28, 0.52),
+                (0.0, 0.10, 0.0),
+                (880.0, 0.18, 0.45),
+                (0.0, 0.05, 0.0),
+                (1174.66, 0.32, 0.50),
+            ]
+            buf = bytearray()
+            for frek, sure, genlik in notalar:
+                n_ornek = int(sr * sure)
+                for i in range(n_ornek):
+                    if frek <= 0.0:
+                        val = 0
+                    else:
+                        t_s = i / sr
+                        # Yumusak giris (15 ms) + dogal sonumleme
+                        giris = min(1.0, i / max(1, int(sr * 0.015)))
+                        cikis = math.exp(-3.2 * (t_s / max(0.05, sure)))
+                        dalga = (
+                            0.78 * math.sin(2.0 * math.pi * frek * t_s)
+                            + 0.22 * math.sin(2.0 * math.pi * (frek * 2.0) * t_s)
+                        )
+                        val = int(max(-32767, min(32767, 32767 * genlik * giris * cikis * dalga)))
+                    buf.extend(struct.pack("<h", val))
+            with wave.open(wav_yol, "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sr)
+                wf.writeframes(bytes(buf))
+            return wav_yol
+        except Exception:
+            return ""
+
+    def _uyari_sesi_cal(self):
+        """Ders sonu uyari kutusu acildiginda arka planda bildirim sesi calar."""
+        def _cal():
+            wav_yol = self._uyari_wav_hazirla()
+            calindi = False
+            if os.name == "nt":
+                try:
+                    import winsound
+                    if wav_yol and os.path.exists(wav_yol):
+                        winsound.PlaySound(wav_yol, winsound.SND_FILENAME | winsound.SND_ASYNC)
+                    else:
+                        winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                    calindi = True
+                except Exception:
+                    calindi = False
+            else:
+                if wav_yol and os.path.exists(wav_yol):
+                    for cmd in (
+                        ["paplay", wav_yol],
+                        ["pw-play", wav_yol],
+                        ["aplay", "-q", wav_yol],
+                    ):
+                        if shutil.which(cmd[0]):
+                            try:
+                                r = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5)
+                                if r.returncode == 0:
+                                    calindi = True
+                                    break
+                            except (OSError, subprocess.SubprocessError):
+                                continue
+                if not calindi and shutil.which("canberra-gtk-play"):
+                    try:
+                        r = subprocess.run(
+                            ["canberra-gtk-play", "-i", "bell"],
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=4,
+                        )
+                        if r.returncode == 0:
+                            calindi = True
+                    except (OSError, subprocess.SubprocessError):
+                        pass
+            if not calindi:
+                try:
+                    self.root.after(0, self.root.bell)
+                except Exception:
+                    pass
+        threading.Thread(target=_cal, daemon=True).start()
+
     def _ders_sonu_hatirlatma_goster(self, ilk_mi: bool = True, kalan_sn_etiket: int = 180):
         self._hatirlatma_kapat()
+        self._uyari_sesi_cal()
         t = self.tema
         w = self._px(520)
         h = self._px(270 if ilk_mi else 190)
