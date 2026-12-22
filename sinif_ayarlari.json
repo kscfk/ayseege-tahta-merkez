@@ -23,7 +23,20 @@
       "yayin_baslangic": "2026-12-22 10:44",
       "yayin_bitis": "2026-12-22 11:05",
       "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "9-Bilişim",
+        "10-Bilişim"
+      ],
+      "kayan_yazi": "[2026-12-22 10:50 | 2026-12-22 11:00] Meslek Dersi Sınavları 29 Aralık - 1 Ocak Haftasındadır..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "teneffuste",
+      "yayin_baslangic": "2026-12-22 10:50",
+      "yayin_bitis": "2026-12-22 11:00",
+      "yayin_bitis_modu": "tarih_saat"
     }
   ],
-  "imza_sha256": "d55bb369fc3ee2fe657e0e5daae4f566a66f57ce5793593ef19dbf23c0627372"
+  "imza_sha256": "47fc92283fea68501200b79fcf124513ebbe262c3451f1cc482faa1d78cc26e0"
 }
