@@ -1,4 +1,17 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "kayan_yazi": "[2026-12-22 13:49 | 2026-12-22 14:04] MEBİ ile Üniversite Hazırlık Çalışmalarını Yapmayı Unutmayınız..!",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": 0,
+      "yayin_ortami": "derste",
+      "yayin_baslangic": "2026-12-22 13:49",
+      "yayin_bitis": "2026-12-22 14:04",
+      "yayin_bitis_modu": "tarih_saat"
+    }
+  ],
+  "imza_sha256": "9defd06f80938ec32ef74a30bf834e075b46295ae592ace06f8c21d3d147eb3e"
 }
