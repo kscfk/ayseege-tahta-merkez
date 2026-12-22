@@ -11,7 +11,24 @@
       "yayin_baslangic": "2026-12-22 13:49",
       "yayin_bitis": "2026-12-22 14:04",
       "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "BTA"
+      ],
+      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261222_135343_Veli_Izin_Belgesi.pdf",
+      "medya_tipi": "belge",
+      "medya_adi": "Veli İzin Belgesi.pdf",
+      "medya_aksiyon": "ac",
+      "medya_modu": "derste",
+      "medya_baslangic": "2026-12-22 13:54",
+      "medya_bitis": "2026-12-22 14:28",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "",
+      "youtube_url": "",
+      "link_aciklama": "",
+      "oto_sil_7gun": true
     }
   ],
-  "imza_sha256": "e81ab3c1d92fb29c52f8aabf735fd0cd3f01ac18609ad73d3be9344f32959d8a"
+  "imza_sha256": "5bcfa3312689ff612e21e0a7dbd068b890bb56e5aedd7f50b190708a2d3b65bd"
 }
