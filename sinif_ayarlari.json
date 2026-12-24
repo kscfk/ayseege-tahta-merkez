@@ -1,4 +1,17 @@
 {
-  "kurallar": [],
-  "imza_sha256": "8e55f24cd0d87e19ae647fd0e795cd43946bfd9da46ea1fd92da5c0626445ca6"
+  "kurallar": [
+    {
+      "hedef": [
+        "*"
+      ],
+      "kayan_yazi": "[2026-12-24 12:24 | 2026-12-25 12:42] Ortak Sınav Takvimi Belli Olmuştur.",
+      "kayan_yazi_konum": "alt",
+      "kayan_yazi_ofset_px": -60,
+      "yayin_ortami": "her_zaman",
+      "yayin_baslangic": "2026-12-24 12:24",
+      "yayin_bitis": "2026-12-25 12:42",
+      "yayin_bitis_modu": "tarih_saat"
+    }
+  ],
+  "imza_sha256": "6049c4f6caa262d4952748409119f9397afa083d61a852f4d94b52eced40291c"
 }
