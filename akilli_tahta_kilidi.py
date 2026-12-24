@@ -18,6 +18,7 @@ import ssl
 import threading
 import socket
 import urllib.parse
+import urllib.error
 import urllib.request
 import shutil
 import signal
@@ -48,7 +49,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.36"
+SURUM = "19.44"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -379,6 +380,31 @@ def sinif_giris_penceresi_aktif_mi(simdi_dt: datetime, ayar: dict) -> bool:
 
 GUVENLIK_ANAHTAR_TUZ = "AEGE_MTAL_HMAC_2026_FK_SECURITY_KEY_V1:"
 
+
+def _meb_ssl_context(dogrula: bool = True):
+    """MEB Fatih agi proxy sertifikasi ve Python 3.13+ VERIFY_X509_STRICT uyumlu SSL baglami."""
+    if not dogrula:
+        return ssl._create_unverified_context()
+    ctx = ssl.create_default_context()
+    strict_flag = getattr(ssl, "VERIFY_X509_STRICT", 0)
+    if strict_flag:
+        try:
+            ctx.verify_flags &= ~strict_flag
+        except Exception:
+            pass
+    return ctx
+
+def _meb_urlopen(req, timeout=30):
+    """Once standart (MEB gevsetilmis) SSL ile dener; yerel sertifika hatasinda otomatik yedek SSL'e gecer."""
+    try:
+        return urllib.request.urlopen(req, timeout=timeout, context=_meb_ssl_context(True))
+    except (ssl.SSLError, urllib.error.URLError) as exc:
+        sebep = getattr(exc, "reason", exc)
+        metin = f"{exc} {sebep}".lower()
+        if isinstance(sebep, ssl.SSLError) or "certificate" in metin or "ssl" in metin:
+            return urllib.request.urlopen(req, timeout=timeout, context=_meb_ssl_context(False))
+        raise
+
 def uzak_veri_imza_dogrula(veri: dict) -> bool:
     """
     GitHub'dan cekilen ayarlar_merkez.json / sinif_ayarlari.json icinde
@@ -431,7 +457,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
         try:
             if olay_tipi == "HEARTBEAT":
                 _time.sleep(0.2 + ((abs(hash(socket.gethostname())) % 15) * 0.1))
-            ctx = ssl.create_default_context()
+            ctx = _meb_ssl_context(True)
             veri_bytes = json.dumps(paket, ensure_ascii=False).encode("utf-8")
             ct = "text/plain; charset=utf-8" if "ntfy.sh" in hedef_url else "application/json; charset=utf-8"
             req = urllib.request.Request(
@@ -443,7 +469,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
                 },
                 method="POST",
             )
-            with urllib.request.urlopen(req, timeout=10, context=ctx):
+            with _meb_urlopen(req, timeout=10):
                 pass
         except Exception:
             pass
@@ -454,7 +480,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
             gh_br = str(ayar.get("gh_branch") or "main").strip() or "main"
             if gh_tok and gh_rep:
                 api_u = f"https://api.github.com/repos/{gh_rep}/contents/canli_durum.json"
-                ctx_g = ssl.create_default_context()
+                ctx_g = _meb_ssl_context(True)
                 mevcut_sha = None
                 mevcut_kayitlar = {}
                 try:
@@ -466,7 +492,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
                             "User-Agent": f"AyseEgeTahtaTelemetri/{SURUM}",
                         },
                     )
-                    with urllib.request.urlopen(req_g, timeout=10, context=ctx_g) as rg:
+                    with _meb_urlopen(req_g, timeout=10) as rg:
                         dg = json.loads(rg.read().decode("utf-8"))
                     if isinstance(dg, dict):
                         mevcut_sha = dg.get("sha")
@@ -496,7 +522,7 @@ def telemetri_olay_gonder(ayar: dict, olay_tipi: str, durum: str, icerik_hash: s
                     },
                     method="PUT",
                 )
-                with urllib.request.urlopen(req_p, timeout=10, context=ctx_g):
+                with _meb_urlopen(req_p, timeout=10):
                     pass
         except Exception:
             pass
@@ -643,12 +669,12 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
     if not zorla and kayit_anahtari in kayitlar:
         return True, "Bu sınıf adı daha önce forma gönderilmiş."
     try:
-        ctx = ssl.create_default_context()
+        ctx = _meb_ssl_context(True)
         req_get = urllib.request.Request(
             view_url,
             headers={"User-Agent": f"AyseEgeTahtaForm/{SURUM}"},
         )
-        with urllib.request.urlopen(req_get, timeout=8, context=ctx) as resp:
+        with _meb_urlopen(req_get, timeout=8) as resp:
             html_metin = resp.read().decode("utf-8", errors="replace")
         alanlar = _google_form_alanlari_ayikla(html_metin)
         if not alanlar:
@@ -686,7 +712,7 @@ def google_form_sinif_gonder(form_url: str, sinif_adi: str, zorla: bool = False)
                 "Referer": view_url,
             },
         )
-        with urllib.request.urlopen(req_post, timeout=8, context=ctx) as resp_p:
+        with _meb_urlopen(req_post, timeout=8) as resp_p:
             durum_kodu = getattr(resp_p, "status", 200)
             if durum_kodu not in (200, 302):
                 return False, f"Form sunucusu hata döndürdü: HTTP {durum_kodu}"
@@ -966,8 +992,20 @@ def ayarlari_yukle() -> dict:
         ayar["sinif_adi"] = yerel_sinif_adi_oku()
     return ayar
 def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
-    # Pardus/Linux sistemlerde ayarlar.json root:root + chattr +i ile kilitlidir.
-    # Değişiklikler yalnızca yönetici şifresiyle root koruma servisi üzerinden kaydedilir.
+    yol = ayar_dosya_yolu()
+    # 1) Dosya doğrudan yazılabilirse (Windows veya koruma servisi olmayan Pardus kurulumu) hemen kaydet
+    try:
+        os.makedirs(os.path.dirname(yol), exist_ok=True)
+        with open(yol, "w", encoding="utf-8") as f:
+            json.dump(ayar, f, ensure_ascii=False, indent=2)
+        return True, "Kayıt başarılı! Ayarlar kaydedildi ve anında uygulandı."
+    except PermissionError:
+        pass
+    except OSError as exc_direct:
+        if os.name == "nt" or not os.path.isdir("/var/lib/akilli-tahta-kilidi"):
+            return False, f"Dosya yazma hatası ({yol}): {exc_direct}"
+
+    # 2) Pardus/Linux sistemde ayarlar.json root:root + chattr +i ile kilitliyse koruma servisi üzerinden kaydet
     if os.name != "nt" and os.path.isdir("/var/lib/akilli-tahta-kilidi"):
         istek_yol = "/tmp/akilli_tahta_ayar_istek.json"
         sonuc_yol = "/tmp/akilli_tahta_ayar_sonuc.txt"
@@ -980,7 +1018,7 @@ def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
             with open(istek_yol, "w", encoding="utf-8") as f:
                 json.dump({"sifre": dogrulanan_sifre, "ayarlar": ayar}, f, ensure_ascii=False)
             os.chmod(istek_yol, 0o600)
-            for _ in range(35):
+            for _ in range(25):
                 if os.path.exists(sonuc_yol):
                     with open(sonuc_yol, "r", encoding="utf-8") as f:
                         satir = f.read().strip()
@@ -989,19 +1027,12 @@ def ayarlari_kaydet(ayar: dict, dogrulanan_sifre: str = "") -> tuple[bool, str]:
                     except OSError:
                         pass
                     durum, _, mesaj = satir.partition("|")
-                    return (durum == "OK"), (mesaj or "Ayarlar güvenli biçimde kaydedildi.")
+                    return (durum == "OK"), (mesaj or "Kayıt başarılı! Ayarlar güvenli biçimde kaydedildi.")
                 _time.sleep(0.2)
-            return False, "Koruma servisi yanıt vermedi (akilli-tahta-koruma servisini kontrol edin)."
+            return False, "Ayar dosyası (ayarlar.json) yazma korumalı ve akilli-tahta-koruma servisi yanıt vermedi. Çözüm: Güncel v19.38 paketiyle 'sudo bash kur.sh' çalıştırın."
         except Exception as exc:
             return False, f"Güvenli kayıt hatası: {exc}"
-    yol = ayar_dosya_yolu()
-    try:
-        os.makedirs(os.path.dirname(yol), exist_ok=True)
-        with open(yol, "w", encoding="utf-8") as f:
-            json.dump(ayar, f, ensure_ascii=False, indent=2)
-        return True, "Ayarlar kaydedildi ve anında uygulandı."
-    except Exception as exc:
-        return False, f"Ayarlar kaydedilemedi: {exc}"
+    return False, f"Ayarlar dosyasına ({yol}) yazma izni yok."
 def sifre_ozetle(sifre: str) -> str:
     return hashlib.sha256((SIFRE_TUZ + sifre.strip()).encode("utf-8")).hexdigest()
 def yonetici_sifresi_dogru_mu(girilen: str, ayar: dict = None) -> bool:
@@ -1169,6 +1200,96 @@ def tek_ornek_kilidi_al():
 # ==============================================================================
 # ANA KİLİT UYGULAMASI + KAPSAMLI YÖNETİCİ AYAR PANELİ
 # ==============================================================================
+def _masaustu_ikonu_dogrula():
+    """Pardus/Linux oturumunda masaustu 'Tahtayi Kilitle' simgesini ve otomatik baslatmayi otomatik olusturur."""
+    if os.name == "nt":
+        return
+    try:
+        ev = os.path.expanduser("~")
+        if not ev or ev == "/root":
+            return
+        betik_yol = "/opt/akilli-tahta-kilidi/akilli_tahta_kilidi.py"
+        if not os.path.exists(betik_yol):
+            betik_yol = os.path.abspath(__file__)
+        ikon = "/opt/akilli-tahta-kilidi/okul_logo.png"
+        if not os.path.exists(ikon):
+            ikon = "system-lock-screen"
+
+        masa_dizinleri = []
+        try:
+            out = subprocess.check_output(["xdg-user-dir", "DESKTOP"], stderr=subprocess.DEVNULL, timeout=2)
+            xdg_d = out.decode("utf-8", errors="ignore").strip()
+            if xdg_d and os.path.isdir(xdg_d) and xdg_d != ev:
+                masa_dizinleri.append(xdg_d)
+        except Exception:
+            pass
+        for alt in ("Masaüstü", "Desktop"):
+            p = os.path.join(ev, alt)
+            if os.path.isdir(p) and p not in masa_dizinleri:
+                masa_dizinleri.append(p)
+
+        desktop_icerik = (
+            "[Desktop Entry]\n"
+            "Version=1.0\n"
+            "Type=Application\n"
+            "Name=Tahtayı Kilitle\n"
+            "Comment=Akıllı Tahtayı Yönetici Şifresiyle Kilitle\n"
+            f"Exec=python3 {betik_yol} --kilitle\n"
+            f"Icon={ikon}\n"
+            "Terminal=false\n"
+            "Categories=System;\n"
+        )
+        for d in masa_dizinleri:
+            hedef_f = os.path.join(d, "Tahtayi_Kilitle.desktop")
+            yaz_gerekli = True
+            if os.path.exists(hedef_f):
+                try:
+                    mevcut = open(hedef_f, "r", encoding="utf-8", errors="ignore").read()
+                    if f"Exec=python3 {betik_yol} --kilitle" in mevcut:
+                        yaz_gerekli = False
+                except OSError:
+                    pass
+            if yaz_gerekli:
+                try:
+                    with open(hedef_f, "w", encoding="utf-8") as f:
+                        f.write(desktop_icerik)
+                    os.chmod(hedef_f, 0o755)
+                except OSError:
+                    continue
+            if shutil.which("gio"):
+                try:
+                    subprocess.run(
+                        ["gio", "set", hedef_f, "metadata::trusted", "true"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=3,
+                    )
+                except Exception:
+                    pass
+
+        # Sistem genelinde autostart yoksa kullanici autostart dizinine ekle
+        if not os.path.exists("/etc/xdg/autostart/akilli-tahta-kilidi.desktop"):
+            oto_dir = os.path.join(ev, ".config", "autostart")
+            oto_f = os.path.join(oto_dir, "akilli-tahta-kilidi.desktop")
+            if not os.path.exists(oto_f):
+                try:
+                    os.makedirs(oto_dir, exist_ok=True)
+                    with open(oto_f, "w", encoding="utf-8") as f:
+                        f.write(
+                            "[Desktop Entry]\n"
+                            "Type=Application\n"
+                            "Name=Akıllı Tahta Kilidi\n"
+                            f"Exec=python3 {betik_yol}\n"
+                            f"Icon={ikon}\n"
+                            "Terminal=false\n"
+                            "X-GNOME-Autostart-enabled=true\n"
+                        )
+                    os.chmod(oto_f, 0o644)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
 class AkilliTahtaKilidi:
     def __init__(self, root: "tk.Tk", test_kilit: bool = False):
         self.root = root
@@ -1192,6 +1313,7 @@ class AkilliTahtaKilidi:
         self._son_form_kontrol_ts = 0.0
         self._form_gonderim_calisiyor = False
         self.sinif_giris_pencere = None
+        self.ilk_kurulum_pencere = None
         self.klavye_acik = False
         self.yonetici_pencere = None
         self.mesai_disi_dogrulama_aktif = False
@@ -1245,6 +1367,7 @@ class AkilliTahtaKilidi:
         self._kilit_uyari_penceresi_olustur()
         self._kayan_yazi_penceresi_olustur()
         self._baglanti_bildirim_karti_olustur()
+        threading.Thread(target=_masaustu_ikonu_dogrula, daemon=True).start()
         # Başlangıç durumu: Eğitim saati dışındaysa yetkili kullanıcı (Etap Yetkili) serbesttir, diğerleri anında kilitlenir!
         simdi = datetime.now()
         if self.manuel_kilit_aktif:
@@ -1260,6 +1383,7 @@ class AkilliTahtaKilidi:
         self.odak_koru()
         self.bayrak_animasyon()
         self._kayan_yazi_animasyon()
+        self.root.after(700, self._ilk_kurulum_tahta_adi_kontrol)
     def _bakim_serbest_mi(self, simdi_dt: datetime) -> bool:
         # Etap Yetkili dahil tüm oturumlarda program çalışır; mesai dışı açılış yalnızca 'etap+pardus!' doğrulamasıyla açılır.
         return False
@@ -1359,10 +1483,10 @@ class AkilliTahtaKilidi:
         except tk.TclError:
             pass
     def _fs(self, pt: int) -> int:
-        """1920x1080 ekranda ayni kalir; 4K (Aidata) ekranlarda orantili buyur."""
-        if self._olcek <= 1.05:
-            return int(pt)
-        return max(int(pt), int(round(pt * (1.0 + (self._olcek - 1.0) * 0.85))))
+        """Ekran yuksekligine gore DPI'dan bagimsiz piksel tabanli yazi boyutu (Vestel 1080p ve Aidata 4K birebir orantili)."""
+        oran = max(0.75, min(2.2, self.ekran_h / 1080.0))
+        px = int(round(pt * (96.0 / 72.0) * oran))
+        return -max(10, px)
 
     def _px(self, val: int) -> int:
         if self._olcek <= 1.05:
@@ -1482,16 +1606,13 @@ class AkilliTahtaKilidi:
         self._hatirlatma_kapat()
         self._uyari_sesi_cal()
         t = self.tema
-        w = self._px(520)
-        h = self._px(270 if ilk_mi else 190)
-        x = max(12, (self.ekran_w - w) // 2)
-        y = max(12, (self.ekran_h - h) // 2)
+        w = self._px(540)
 
         win = tk.Toplevel(self.root)
-        win.overrideredirect(True)
+        win.title("Ders Sonu Hatırlatması")
+        win.resizable(False, False)
         win.attributes("-topmost", True)
         win.configure(bg=t["BG_KART"])
-        win.geometry(f"{w}x{h}+{x}+{y}")
 
         cerceve = tk.Frame(
             win,
@@ -1559,7 +1680,28 @@ class AkilliTahtaKilidi:
                 cursor="hand2",
             ).pack(anchor="w", pady=self._px(3))
 
+        etkilesim = {"yapildi": False, "after_id": None}
+
+        def _zamanlayici_iptal(_e=None):
+            etkilesim["yapildi"] = True
+            if etkilesim["after_id"] is not None:
+                try:
+                    win.after_cancel(etkilesim["after_id"])
+                except tk.TclError:
+                    pass
+                etkilesim["after_id"] = None
+
+        def _oto_kapat():
+            etkilesim["after_id"] = None
+            if etkilesim["yapildi"]:
+                return
+            # 30 sn icinde tiklama yapilmadi: bu ders bir daha cikmasin
+            self._hatirlatma_ek_sn = 0
+            self._hatirlatma_ek_gosterildi = True
+            self._hatirlatma_kapat()
+
         def _tamam():
+            _zamanlayici_iptal()
             if ilk_mi:
                 self._hatirlatma_ek_sn = int(secim_var.get() or 0)
             self._hatirlatma_kapat()
@@ -1580,8 +1722,19 @@ class AkilliTahtaKilidi:
         ).pack()
 
         win.protocol("WM_DELETE_WINDOW", _tamam)
+        win.bind("<Return>", lambda _e: _tamam())
+        win.bind("<Escape>", lambda _e: _tamam())
+        win.bind("<Button-1>", _zamanlayici_iptal, add="+")
+        win.bind("<Key>", _zamanlayici_iptal, add="+")
+        win.update_idletasks()
+        rw = max(w, win.winfo_reqwidth() + self._px(24))
+        rh = max(self._px(220 if ilk_mi else 160), win.winfo_reqheight() + self._px(16))
+        x = max(12, (self.ekran_w - rw) // 2)
+        y = max(12, (self.ekran_h - rh) // 2)
+        win.geometry(f"{rw}x{rh}+{x}+{y}")
         win.lift()
         win.focus_force()
+        etkilesim["after_id"] = win.after(30000, _oto_kapat)
         self.hatirlatma_pencere = win
     def _kayan_durum_dosyasi(self) -> str:
         return os.path.join(tempfile.gettempdir(), "akilli_tahta_kayan_durum.json")
@@ -1744,7 +1897,7 @@ class AkilliTahtaKilidi:
         self.root.after(33, self._kayan_yazi_animasyon)
     def _arayuzu_olustur(self):
         t = self.tema
-        logo_boyut = max(230, min(330, int(min(self.ekran_w, self.ekran_h) * 0.31)))
+        logo_boyut = max(180, min(520, int(min(self.ekran_w, self.ekran_h) * 0.27)))
         self._okul_logo_img = self._logo_yukle(OKUL_LOGO_YOLU, logo_boyut)
         self._bolum_logo_img = self._logo_yukle(BOLUM_LOGO_YOLU, logo_boyut)
         self._bayrak_kareleri = self._bayrak_gif_yukle()
@@ -2285,9 +2438,19 @@ class AkilliTahtaKilidi:
         tk.Label(s2, text=f"Şu anki aktif oturum kullanıcı adı: {self.aktif_kullanici}", font=("DejaVu Sans", 11, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w", pady=(8, 0))
         # --- SEKME 3: DUYURU, GÜNCELLEME, TEMA & ŞİFRE ---
         s3 = sekme_cerceveleri["3. Duyuru, Güncelleme & Şifre"]
-        tk.Label(s3, text="Sınıf / Tahta Adı (Örn: 10A, 11B, BTA2 — Sadece yönetici şifresiyle değiştirilebilir):", font=("DejaVu Sans", 12, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w")
-        sinif_adi_var = tk.StringVar(value=self._temel_ayarlar.get("sinif_adi", ""))
-        tk.Entry(s3, textvariable=sinif_adi_var, width=28, font=("DejaVu Sans", 12, "bold"), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(anchor="w", ipady=6, pady=(4, 12))
+        mevcut_tahta_adi = (
+            self._temel_ayarlar.get("sinif_adi")
+            or self.ayarlar.get("sinif_adi")
+            or yerel_sinif_adi_oku()
+            or ""
+        ).strip()
+        tahta_ad_bilgi_var = tk.StringVar(
+            value=(f"Mevcut Kayıtlı Tahta Adı: {mevcut_tahta_adi} (İsterseniz aşağıdan güncelleyebilirsiniz)" if mevcut_tahta_adi else "Mevcut Kayıtlı Tahta Adı: Henüz isim verilmemiş")
+        )
+        tk.Label(s3, text="Sınıf / Tahta Adı (Örn: 10-Bilişim, 11-A, BTA):", font=("DejaVu Sans", 12, "bold"), fg=t["YESIL"], bg=t["BG_KART"]).pack(anchor="w")
+        tk.Label(s3, textvariable=tahta_ad_bilgi_var, font=("DejaVu Sans", 10, "bold"), fg=t["VURGU"], bg=t["BG_KART"]).pack(anchor="w", pady=(1, 3))
+        sinif_adi_var = tk.StringVar(value=mevcut_tahta_adi)
+        tk.Entry(s3, textvariable=sinif_adi_var, width=28, font=("DejaVu Sans", 12, "bold"), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(anchor="w", ipady=6, pady=(2, 12))
         tk.Label(s3, text="Kilit Ekranı Duyurusu (Bilmecenin üzerinde görünür; bitiş saati için '[2026-12-04 14:25] Metin' yazabilirsiniz):", font=("DejaVu Sans", 11, "bold"), fg=t["ALTIN"], bg=t["BG_KART"]).pack(anchor="w")
         duyuru_var = tk.StringVar(value=self.ayarlar.get("duyuru", ""))
         tk.Entry(s3, textvariable=duyuru_var, font=("DejaVu Sans", 12), bg=t["BG_GIRIS"], fg=t["METIN"], insertbackground=t["METIN"], relief="flat").pack(fill="x", ipady=7, pady=(4, 8))
@@ -2340,8 +2503,18 @@ class AkilliTahtaKilidi:
                     durum_lbl.config(text=f"Başlangıç bitişten küçük olmalı: {v1} - {v2}", fg="#FCA5A5")
                     return
                 yeni_dersler.append([v1, v2, vad or f"{len(yeni_dersler)+1}. Ders"])
+            def _panel_bildirim_goster(basarili: bool, baslik_m: str, detay_m: str):
+                durum_lbl.config(text=("✅ " if basarili else "❌ ") + detay_m, fg=(self.tema["YESIL"] if basarili else "#FCA5A5"))
+                b_katman = tk.Frame(win, bg=t["BG_KART"], highlightbackground=(self.tema["YESIL"] if basarili else t["KIRMIZI"]), highlightthickness=3, padx=28, pady=22)
+                b_katman.place(relx=0.5, rely=0.5, anchor="center")
+                b_katman.lift()
+                tk.Label(b_katman, text=("✅  " + baslik_m if basarili else "❌  " + baslik_m), font=("DejaVu Sans", 15, "bold"), fg=(self.tema["YESIL"] if basarili else "#FCA5A5"), bg=t["BG_KART"]).pack(pady=(0, 8))
+                tk.Label(b_katman, text=detay_m, font=("DejaVu Sans", 11, "bold"), fg=t["METIN"], bg=t["BG_KART"], wraplength=520, justify="center").pack(pady=(0, 14))
+                tk.Button(b_katman, text="Tamam", command=b_katman.destroy, font=("DejaVu Sans", 12, "bold"), fg="#05070D", bg=(self.tema["YESIL"] if basarili else t["ALTIN"]), relief="flat", padx=24, pady=6, cursor="hand2").pack()
+
             if not yeni_dersler:
-                durum_lbl.config(text="En az 1 geçerli ders saati tanımlanmalıdır.", fg="#FCA5A5")
+                _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", "En az 1 geçerli ders saati tanımlanmalıdır.")
+                return
             yeni_dersler.sort(key=lambda x: parse_saat(x[0]))
             for ad_alan, deger_str in (
                 ("Sabah kullanım başlangıcı", sabah_izni_var.get().strip()),
@@ -2352,24 +2525,26 @@ class AkilliTahtaKilidi:
                     try:
                         parse_saat(deger_str)
                     except ValueError:
-                        durum_lbl.config(text=f"{ad_alan} HH:MM biçiminde olmalıdır.", fg="#FCA5A5")
+                        _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", f"{ad_alan} HH:MM biçiminde olmalıdır.")
                         return
             try:
                 uy_sn = int(uyari_var.get().strip())
                 if not (5 <= uy_sn <= 120):
                     raise ValueError()
             except ValueError:
-                durum_lbl.config(text="Geri sayım uyarısı 5–120 saniye arasında olmalıdır.", fg="#FCA5A5")
+                _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", "Geri sayım uyarısı 5–120 saniye arasında olmalıdır.")
+                return
             yeni_hash = self.ayarlar["yonetici_sifre_hash"]
             p1, p2 = yeni_sifre_var.get().strip(), yeni_sifre2_var.get().strip()
             if p1 or p2:
                 if len(p1) < 4:
-                    durum_lbl.config(text="Yeni şifre en az 4 karakter olmalıdır.", fg="#FCA5A5")
+                    _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", "Yeni şifre en az 4 karakter olmalıdır.")
                     return
                 if p1 != p2:
-                    durum_lbl.config(text="Girilen yeni şifreler uyuşmuyor!", fg="#FCA5A5")
+                    _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", "Girilen yeni şifreler uyuşmuyor!")
                     return
                 yeni_hash = sifre_ozetle(p1)
+            yeni_sinif_ad = sinif_adi_var.get().strip()
             yeni_ayar = {
                 "yonetici_sifre_hash": yeni_hash,
                 "etap_yetkili_sifre_hash": self.ayarlar.get("etap_yetkili_sifre_hash", VARSAYILAN_ETAP_YETKILI_HASH),
@@ -2384,7 +2559,7 @@ class AkilliTahtaKilidi:
                 "yetkili_kullanicilar": kullanici_listesi_temizle(yetkili_var.get()) or ["etapadmin", "root"],
                 "egitim_kullanicilari": kullanici_listesi_temizle(egitim_kul_var.get()) or ["*"],
                 "tema": tema_var.get(),
-                "sinif_adi": sinif_adi_var.get().strip(),
+                "sinif_adi": yeni_sinif_ad,
                 "duyuru": duyuru_var.get().strip(),
                 "duyuru_baslangic": duyuru_bas_var.get().strip(),
                 "duyuru_bitis": duyuru_bit_var.get().strip(),
@@ -2392,11 +2567,11 @@ class AkilliTahtaKilidi:
                 "form_url": self._temel_ayarlar.get("form_url", VARSAYILAN_AYARLAR["form_url"]),
                 "ders_araliklari": yeni_dersler,
             }
+            yerel_sinif_adi_kaydet(yeni_sinif_ad)
             ok, msj = ayarlari_kaydet(yeni_ayar, dogrulanan_sifre)
             if ok:
                 if p1:
                     dogrulanan_sifre = p1
-                yerel_sinif_adi_kaydet(yeni_ayar.get("sinif_adi", ""))
                 self._temel_ayarlar = dict(yeni_ayar)
                 self.ayarlar = sinif_kurallari_uygula(merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri), self._sinif_uzak_veri)
                 self.temayi_uygula(self.ayarlar["tema"])
@@ -2405,9 +2580,13 @@ class AkilliTahtaKilidi:
                 self._form_bildirim_kontrol_baslat(zorla=True)
                 yeni_sifre_var.set("")
                 yeni_sifre2_var.set("")
-                durum_lbl.config(text=msj, fg=self.tema["YESIL"])
+                tahta_ad_bilgi_var.set(
+                    f"Mevcut Kayıtlı Tahta Adı: {yeni_sinif_ad} (Güncellendi)" if yeni_sinif_ad else "Mevcut Kayıtlı Tahta Adı: Henüz isim verilmemiş"
+                )
+                ozet_ok = msj + (f"\nTahta Adı: {yeni_sinif_ad}" if yeni_sinif_ad else "")
+                _panel_bildirim_goster(True, "KAYIT BAŞARILI", ozet_ok)
             else:
-                durum_lbl.config(text=msj, fg="#FCA5A5")
+                _panel_bildirim_goster(False, "KAYIT BAŞARISIZ", f"Kayıt yapılamadı.\nNeden: {msj}")
         tk.Button(
             btn_satir, text="Kaydet ve Uygula", command=kaydet_ve_uygula,
             font=("DejaVu Sans", 13, "bold"), fg="#05070D", bg=t["VURGU"],
@@ -2421,6 +2600,229 @@ class AkilliTahtaKilidi:
     # ==========================================================================
     # KİLİT, BİLMECE, SES, KLAVYE VE ZAMAN YÖNETİMİ
     # ==========================================================================
+    def _ilk_kurulum_tahta_adi_kontrol(self):
+        """İlk çalışmada tahtaya henüz isim verilmemişse tek seferlik tahta adı giriş ekranını açar."""
+        mevcut_ad = (
+            self._temel_ayarlar.get("sinif_adi")
+            or self.ayarlar.get("sinif_adi")
+            or yerel_sinif_adi_oku()
+            or ""
+        ).strip()
+        if mevcut_ad:
+            return
+        if self.ilk_kurulum_pencere is not None and self.ilk_kurulum_pencere.winfo_exists():
+            self.ilk_kurulum_pencere.lift()
+            return
+
+        t = self.tema
+        dlg = tk.Toplevel(self.root)
+        dlg.title("İlk Kurulum — Tahta Adı Tanımlama")
+        dlg.configure(bg=t["BG_ANA"])
+        dlg.resizable(False, False)
+        dlg.attributes("-topmost", True)
+        self.ilk_kurulum_pencere = dlg
+
+        if self.kilitli:
+            try:
+                self.root.grab_release()
+            except tk.TclError:
+                pass
+
+        def kapat():
+            try:
+                dlg.destroy()
+            except tk.TclError:
+                pass
+            self.ilk_kurulum_pencere = None
+            if self.kilitli:
+                self._en_uste_zorla()
+                self._global_yakala()
+
+        kart = tk.Frame(
+            dlg,
+            bg=t["BG_KART"],
+            highlightbackground=t["VURGU"],
+            highlightthickness=2,
+            padx=30,
+            pady=22,
+        )
+        kart.pack(padx=16, pady=16, fill="both", expand=True)
+
+        tk.Label(
+            kart,
+            text="İLK KURULUM — TAHTA ADI",
+            font=("DejaVu Sans", self._fs(16), "bold"),
+            fg=t["VURGU"],
+            bg=t["BG_KART"],
+        ).pack(pady=(0, 6))
+        tk.Label(
+            kart,
+            text="Bu ekran sadece ilk çalışmada bir kez çıkar.\nLütfen bu tahtanın sınıf / atölye adını girin (Örn: 10-Bilişim, 11-A, BTA):",
+            font=("DejaVu Sans", self._fs(11)),
+            fg=t["ALT_METIN"],
+            bg=t["BG_KART"],
+            justify="center",
+        ).pack(pady=(0, 12))
+
+        ad_var = tk.StringVar()
+        giris = tk.Entry(
+            kart,
+            textvariable=ad_var,
+            font=("DejaVu Sans", self._fs(18), "bold"),
+            fg=t["METIN"],
+            bg=t["BG_GIRIS"],
+            insertbackground=t["METIN"],
+            relief="flat",
+            width=22,
+            justify="center",
+        )
+        giris.pack(ipady=8, pady=(0, 8))
+
+        durum_lbl = tk.Label(
+            kart,
+            text="",
+            font=("DejaVu Sans", self._fs(11), "bold"),
+            fg="#FCA5A5",
+            bg=t["BG_KART"],
+            wraplength=500,
+            justify="center",
+        )
+        durum_lbl.pack(pady=(0, 10))
+
+        def kaydet(_event=None):
+            girilen = ad_var.get().strip()
+            if len(girilen) < 2:
+                durum_lbl.config(text="Lütfen geçerli bir tahta/sınıf adı girin (en az 2 karakter).", fg="#FCA5A5")
+                giris.focus_force()
+                return
+            yerel_ok = yerel_sinif_adi_kaydet(girilen)
+            self._temel_ayarlar["sinif_adi"] = girilen
+            ayar_ok, ayar_msj = ayarlari_kaydet(self._temel_ayarlar, "")
+            self.ayarlar = sinif_kurallari_uygula(
+                merkez_ayarlari_uygula(self._temel_ayarlar, self._merkez_uzak_veri),
+                self._sinif_uzak_veri,
+            )
+            self._sinif_buton_durumu_guncelle(datetime.now())
+            self._sinif_ota_kontrol_baslat(zorla=True)
+            self._form_bildirim_kontrol_baslat(zorla=True)
+            ozet_hb = f"M:{self._son_raporlanan_mesaj_hash or '-'}|B:{self._son_raporlanan_belge_hash or '-'}|U:{self._son_raporlanan_url_hash or '-'}"
+            telemetri_olay_gonder(self.ayarlar, "HEARTBEAT", "İlk Kurulum", ozet_hb, f"Tahta Adı: {girilen}", self.kilitli)
+
+            if ayar_ok or yerel_ok:
+                durum_lbl.config(text=f"✅ Kayıt başarılı! Tahta adı '{girilen}' olarak kaydedildi.", fg=t["YESIL"])
+                dlg.after(900, kapat)
+            else:
+                durum_lbl.config(text=f"❌ Kayıt başarısız! Neden: {ayar_msj}", fg="#FCA5A5")
+
+        btn_f = tk.Frame(kart, bg=t["BG_KART"])
+        btn_f.pack(pady=(0, 10))
+        tk.Button(
+            btn_f,
+            text="✔ Kaydet ve Başlat",
+            command=kaydet,
+            font=("DejaVu Sans", self._fs(12), "bold"),
+            fg="#05070D",
+            bg=t["YESIL"],
+            activebackground="#4ADE80",
+            relief="flat",
+            padx=24,
+            pady=8,
+            cursor="hand2",
+        ).pack(side="left", padx=(0, 8))
+        tk.Button(
+            btn_f,
+            text="Sonra Gir",
+            command=kapat,
+            font=("DejaVu Sans", self._fs(11)),
+            fg=t["METIN"],
+            bg=t["BG_GIRIS"],
+            relief="flat",
+            padx=14,
+            pady=8,
+            cursor="hand2",
+        ).pack(side="left")
+
+        # Dokunmatik tahta için dahili klavye
+        klv_f = tk.Frame(kart, bg=t["BG_KART"])
+        klv_f.pack(pady=(2, 0))
+        buyuk_harf = {"val": True}
+        harf_butonlari = []
+        shift_btn_ref = {"btn": None}
+
+        def _tr_buyuk(ch: str) -> str:
+            ozel = {"i": "İ", "ı": "I", "ğ": "Ğ", "ü": "Ü", "ş": "Ş", "ö": "Ö", "ç": "Ç"}
+            return ozel.get(ch, ch.upper())
+
+        def _shift_degistir():
+            buyuk_harf["val"] = not buyuk_harf["val"]
+            for bw, ch0 in harf_butonlari:
+                bw.config(text=(_tr_buyuk(ch0) if buyuk_harf["val"] else ch0))
+            if shift_btn_ref["btn"] is not None:
+                shift_btn_ref["btn"].config(
+                    bg=(t["VURGU"] if buyuk_harf["val"] else t["BG_GIRIS"]),
+                    fg=("#05070D" if buyuk_harf["val"] else t["METIN"]),
+                )
+
+        for satir in (
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "Boşluk"],
+            ["q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü"],
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i"],
+            ["⇧", "z", "x", "c", "v", "b", "n", "m", "ö", "ç", "⌫", "Sil"],
+        ):
+            sf = tk.Frame(klv_f, bg=t["BG_KART"])
+            sf.pack(pady=2)
+            for tus in satir:
+                if tus == "⇧":
+                    sb = tk.Button(
+                        sf, text="⇧", command=_shift_degistir,
+                        font=("DejaVu Sans", 11, "bold"),
+                        fg="#05070D", bg=t["VURGU"],
+                        relief="flat", width=4, pady=4, cursor="hand2",
+                    )
+                    sb.pack(side="left", padx=2)
+                    shift_btn_ref["btn"] = sb
+                    continue
+
+                def _bas(ch=tus):
+                    if ch == "⌫":
+                        ad_var.set(ad_var.get()[:-1])
+                    elif ch == "Sil":
+                        ad_var.set("")
+                    elif ch == "Boşluk":
+                        ad_var.set(ad_var.get() + " ")
+                        giris.icursor(tk.END)
+                    else:
+                        yaz = _tr_buyuk(ch) if (buyuk_harf["val"] and ch.isalpha()) else ch
+                        ad_var.set(ad_var.get() + yaz)
+                        giris.icursor(tk.END)
+                    giris.focus_force()
+
+                gorunen = _tr_buyuk(tus) if (buyuk_harf["val"] and tus.isalpha() and len(tus) == 1) else tus
+                gen = 6 if tus == "Boşluk" else (5 if tus in ("⌫", "Sil") else 3)
+                b = tk.Button(
+                    sf, text=gorunen, command=_bas,
+                    font=("DejaVu Sans", 11, "bold"),
+                    fg=t["METIN"], bg=t["BG_GIRIS"],
+                    activebackground=t["VURGU"], activeforeground="#05070D",
+                    relief="flat", width=gen, pady=4, cursor="hand2",
+                )
+                b.pack(side="left", padx=2)
+                if tus.isalpha() and len(tus) == 1:
+                    harf_butonlari.append((b, tus))
+
+        giris.bind("<Return>", kaydet)
+        giris.bind("<KP_Enter>", kaydet)
+        dlg.protocol("WM_DELETE_WINDOW", kapat)
+        dlg.update_idletasks()
+        w = dlg.winfo_reqwidth()
+        h = dlg.winfo_reqheight()
+        x = max(12, (self.ekran_w - w) // 2)
+        y = max(12, (self.ekran_h - h) // 2)
+        dlg.geometry(f"{w}x{h}+{x}+{y}")
+        dlg.lift()
+        dlg.focus_force()
+        giris.focus_force()
+
     def _sinif_buton_durumu_guncelle(self, simdi_dt: datetime):
         if sinif_giris_penceresi_aktif_mi(simdi_dt, self._temel_ayarlar):
             if not self.sinif_tanimla_btn.winfo_ismapped():
@@ -2752,14 +3154,14 @@ class AkilliTahtaKilidi:
         self._sinif_ota_calisiyor = True
         def _is():
             try:
-                ctx = ssl.create_default_context()
+                ctx = _meb_ssl_context(True)
                 guncellendi = False
                 try:
                     req_m = urllib.request.Request(
                         f"{base_url}/ayarlar_merkez.json",
                         headers={"User-Agent": f"AyseEgeTahtaOTA/{SURUM}", "Cache-Control": "no-cache"},
                     )
-                    with urllib.request.urlopen(req_m, timeout=6, context=ctx) as resp_m:
+                    with _meb_urlopen(req_m, timeout=6) as resp_m:
                         veri_m = json.loads(resp_m.read().decode("utf-8"))
                     if isinstance(veri_m, dict) and uzak_veri_imza_dogrula(veri_m):
                         self._merkez_uzak_veri = veri_m
@@ -2771,7 +3173,7 @@ class AkilliTahtaKilidi:
                         f"{base_url}/sinif_ayarlari.json",
                         headers={"User-Agent": f"AyseEgeTahtaOTA/{SURUM}", "Cache-Control": "no-cache"},
                     )
-                    with urllib.request.urlopen(req_s, timeout=6, context=ctx) as resp_s:
+                    with _meb_urlopen(req_s, timeout=6) as resp_s:
                         veri_s = json.loads(resp_s.read().decode("utf-8"))
                     if isinstance(veri_s, dict) and uzak_veri_imza_dogrula(veri_s):
                         self._sinif_uzak_veri = veri_s
@@ -3043,7 +3445,7 @@ class AkilliTahtaKilidi:
 
         def _indir_ve_goster():
             try:
-                ctx = ssl.create_default_context()
+                ctx = _meb_ssl_context(True)
                 parca = urllib.parse.urlsplit(medya_url)
                 orj_ad = (self.ayarlar.get("medya_adi") or "").strip()
                 ham_ad = orj_ad or urllib.parse.unquote(os.path.basename(parca.path))
@@ -3067,7 +3469,7 @@ class AkilliTahtaKilidi:
                 if not os.path.exists(hedef) or os.path.getsize(hedef) == 0:
                     gecici_part = hedef + ".part"
                     req = urllib.request.Request(medya_url, headers={"User-Agent": f"AyseEgeTahtaMedya/{SURUM}"})
-                    with urllib.request.urlopen(req, timeout=120, context=ctx) as resp, open(gecici_part, "wb") as f_out:
+                    with _meb_urlopen(req, timeout=120) as resp, open(gecici_part, "wb") as f_out:
                         shutil.copyfileobj(resp, f_out)
                     os.replace(gecici_part, hedef)
 
@@ -3522,7 +3924,8 @@ class AkilliTahtaKilidi:
     def odak_koru(self):
         self._manuel_kilit_sinyali_kontrol()
         sinif_acik = self.sinif_giris_pencere is not None and self.sinif_giris_pencere.winfo_exists()
-        panel_acik = (self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()) or sinif_acik
+        ilk_kurulum_acik = self.ilk_kurulum_pencere is not None and self.ilk_kurulum_pencere.winfo_exists()
+        panel_acik = (self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()) or sinif_acik or ilk_kurulum_acik
         if self.kilitli and not panel_acik:
             try:
                 if not self.root.winfo_viewable():
@@ -3552,9 +3955,12 @@ class AkilliTahtaKilidi:
             try:
                 self.root.lift()
                 self.root.attributes("-topmost", True)
-                if sinif_acik:
+                if ilk_kurulum_acik:
+                    self.ilk_kurulum_pencere.attributes("-topmost", True)
+                    self.ilk_kurulum_pencere.lift()
+                elif sinif_acik:
                     self.sinif_giris_pencere.lift()
-                else:
+                elif self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists():
                     self.yonetici_pencere.lift()
             except tk.TclError:
                 pass
@@ -3598,7 +4004,7 @@ class AkilliTahtaKilidi:
         ip_ad = _yerel_ip_bul()
         def _is():
             try:
-                ctx = ssl.create_default_context()
+                ctx = _meb_ssl_context(True)
                 # 1) Canlı durum gönder
                 payload = json.dumps({
                     "sinif": sinif_ad,
@@ -3617,7 +4023,7 @@ class AkilliTahtaKilidi:
                     },
                     method="POST",
                 )
-                with urllib.request.urlopen(req_post, timeout=6, context=ctx):
+                with _meb_urlopen(req_post, timeout=6):
                     pass
                 # 2) Bekleyen uzaktan komut varsa al
                 q_sinif = urllib.parse.quote(sinif_ad)
@@ -3626,7 +4032,7 @@ class AkilliTahtaKilidi:
                     f"{sunucu_url}/api/tahta/komut?sinif={q_sinif}&hostname={q_host}",
                     headers={"User-Agent": f"AyseEgeTahtaCanli/{SURUM}"},
                 )
-                with urllib.request.urlopen(req_get, timeout=6, context=ctx) as resp:
+                with _meb_urlopen(req_get, timeout=6) as resp:
                     veri = json.loads(resp.read().decode("utf-8"))
                 komut = (veri.get("komut") or "").strip().upper() if isinstance(veri, dict) else ""
                 if komut:
@@ -3778,11 +4184,10 @@ class AkilliTahtaKilidi:
                     self.kilitle(aciklama=baslik)
                     panel_acik = self.yonetici_pencere is not None and self.yonetici_pencere.winfo_exists()
                     if not panel_acik:
-                        self.mesai_disi_kalan_sn -= 1
-                        if self.mesai_disi_kalan_sn <= 0:
-                            self.hata_etiket.config(text="Şifre girilmedi! Tahta kapatılıyor...")
-                            self.root.update_idletasks()
-                            self._tahtayi_kapat()
+                        # Tahta kendi kendine kapanmasin; yalnizca kilitli beklesin (kapanma sadece cikis saatinde veya uzak komutla olur)
+                        self.kalan_etiket.config(
+                            text="Eğitim saati dışı — Tahta kilitli. Açmak için Etap Yetkili şifresini girin."
+                        )
                 elif sonraki_dt is not None:
                     self.mesai_disi_dogrulama_aktif = False
                     self.sifre_baslik_lbl.config(text="Yönetici Şifresi ile Kilit Açma / Ayarlar")
