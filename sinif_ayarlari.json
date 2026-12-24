@@ -11,7 +11,24 @@
       "yayin_baslangic": "2026-12-24 12:24",
       "yayin_bitis": "2026-12-25 12:42",
       "yayin_bitis_modu": "tarih_saat"
+    },
+    {
+      "hedef": [
+        "*"
+      ],
+      "medya_url": "https://raw.githubusercontent.com/kscfk/ayseege-tahta-merkez/main/medya/20261224_122543_2.SINAV_PROGRAMI.jpeg",
+      "medya_tipi": "görsel",
+      "medya_adi": "2.SINAV PROGRAMI.jpeg",
+      "medya_aksiyon": "ac",
+      "medya_modu": "her_zaman",
+      "medya_baslangic": "2026-12-24 12:26",
+      "medya_bitis": "2026-12-25 13:02",
+      "medya_bitis_modu": "tarih_saat",
+      "link_url": "",
+      "youtube_url": "",
+      "link_aciklama": "",
+      "oto_sil_7gun": true
     }
   ],
-  "imza_sha256": "6049c4f6caa262d4952748409119f9397afa083d61a852f4d94b52eced40291c"
+  "imza_sha256": "2b6680dc24c2bf0097d719b3996671d00aae29bc1dbeb9793dac51063862792b"
 }
