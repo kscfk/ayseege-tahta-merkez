@@ -27,6 +27,7 @@ import sys
 import tempfile
 import time as _time
 from datetime import datetime, time, timedelta
+from email.utils import parsedate_to_datetime
 try:
     import fcntl
 except ImportError:
@@ -49,7 +50,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.44"
+SURUM = "19.45"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1302,7 +1303,12 @@ class AkilliTahtaKilidi:
         self.manuel_kilit_aktif = test_kilit
         self.manuel_acilan_donem = None
         self.kapatma_tetiklendi_bugun = False
-        self.son_tarih = datetime.now().date()
+        self._saat_referans_ts = _time.time()
+        self._saat_referans_mono = _time.monotonic()
+        self._ag_saati_alindi = False
+        self._son_ag_saati_ts = 0.0
+        self._ag_saati_calisiyor = False
+        self.son_tarih = self._gercek_simdi().date()
         self._son_ayar_mtime = self._ayar_mtime_al()
         self._son_ayar_kontrol_ts = 0.0
         self._temel_ayarlar = dict(self.ayarlar)
@@ -1379,6 +1385,7 @@ class AkilliTahtaKilidi:
                 kalan_sn = max(0, int((sonraki_dt - simdi).total_seconds())) if sonraki_dt else 9999
                 self._bilmece_guncelle(simdi.date(), slot_idx, kalan_sn)
                 self.kilitle(aciklama=baslik)
+        self._ag_saati_senkronize_baslat(zorla=True)
         self.zaman_kontrol()
         self.odak_koru()
         self.bayrak_animasyon()
@@ -1387,6 +1394,51 @@ class AkilliTahtaKilidi:
     def _bakim_serbest_mi(self, simdi_dt: datetime) -> bool:
         # Etap Yetkili dahil tüm oturumlarda program çalışır; mesai dışı açılış yalnızca 'etap+pardus!' doğrulamasıyla açılır.
         return False
+
+    def _gercek_simdi(self) -> datetime:
+        """
+        Sistem saati degistirilse bile _time.monotonic() + ag saati (HTTP Date) referansiyla
+        gercek zamani hesaplar. Tarih/saat hilesini ve geri alindiginda kilidin takilmasini engeller.
+        """
+        gecen = _time.monotonic() - self._saat_referans_mono
+        return datetime.fromtimestamp(self._saat_referans_ts + gecen)
+
+    def _ag_saati_senkronize_baslat(self, zorla: bool = False):
+        """Arka planda HTTP Date basligindan gercek ag saatini alip monotonic saate sabitler."""
+        if self._ag_saati_calisiyor:
+            return
+        mono_simdi = _time.monotonic()
+        if not zorla and self._ag_saati_alindi and (mono_simdi - self._son_ag_saati_ts < 300.0):
+            return
+        if not zorla and not self._ag_saati_alindi and (mono_simdi - self._son_ag_saati_ts < 30.0):
+            return
+        self._son_ag_saati_ts = mono_simdi
+        self._ag_saati_calisiyor = True
+
+        def _cek():
+            try:
+                hedefler = [
+                    "https://raw.githubusercontent.com",
+                    "https://api.github.com",
+                    "https://www.google.com/generate_204",
+                ]
+                for u in hedefler:
+                    try:
+                        req = urllib.request.Request(u, method="HEAD", headers={"User-Agent": f"AyseEgeTahtaTime/{SURUM}"})
+                        with _meb_urlopen(req, timeout=5) as resp:
+                            date_hdr = resp.headers.get("Date")
+                            if date_hdr:
+                                dt_utc = parsedate_to_datetime(date_hdr)
+                                self._saat_referans_ts = dt_utc.timestamp()
+                                self._saat_referans_mono = _time.monotonic()
+                                self._ag_saati_alindi = True
+                                return
+                    except Exception:
+                        continue
+            finally:
+                self._ag_saati_calisiyor = False
+
+        threading.Thread(target=_cek, daemon=True).start()
     def _kisayollari_engelle(self):
         engellenecekler = [
             "<Alt-F4>", "<Alt-Tab>", "<Alt-Escape>", "<Escape>",
@@ -1819,7 +1871,7 @@ class AkilliTahtaKilidi:
             metin = ""
 
         if metin and sure_sn is not None:
-            simdi_ts = _time.time()
+            simdi_ts = _time.monotonic()
             kayitlar = self._kayan_ilk_gorulme_yukle()
             durum_kaydi = kayitlar.get(anahtar)
             if not isinstance(durum_kaydi, dict):
@@ -1835,7 +1887,7 @@ class AkilliTahtaKilidi:
             # Beklemeye alindiginda son zaman damgasini dondur (derse/tenefuse donunce kaldigi yerden devam etsin)
             kayitlar = self._kayan_ilk_gorulme_yukle()
             if isinstance(kayitlar.get(anahtar), dict):
-                kayitlar[anahtar]["son_ts"] = _time.time()
+                kayitlar[anahtar]["son_ts"] = _time.monotonic()
                 self._kayan_ilk_gorulme_kaydet()
 
         try:
@@ -3144,7 +3196,7 @@ class AkilliTahtaKilidi:
     def _sinif_ota_kontrol_baslat(self, zorla: bool = False):
         if self._sinif_ota_calisiyor:
             return
-        simdi_ts = _time.time()
+        simdi_ts = _time.monotonic()
         if not zorla and (simdi_ts - self._son_sinif_ota_ts < 60.0):
             return
         base_url = (self._temel_ayarlar.get("guncelleme_url") or "").strip().rstrip("/")
@@ -3589,7 +3641,7 @@ class AkilliTahtaKilidi:
         form_u = (self._temel_ayarlar.get("form_url") or "").strip()
         if not sinif_ad or not form_u.startswith("http"):
             return
-        simdi_ts = _time.time()
+        simdi_ts = _time.monotonic()
         if not zorla and (simdi_ts - self._son_form_kontrol_ts < 120.0):
             return
         self._son_form_kontrol_ts = simdi_ts
@@ -3608,7 +3660,7 @@ class AkilliTahtaKilidi:
             return 0.0
     def _ayarlari_canli_yenile(self):
         """Uzaktan güncelleme servisi ayarlar.json'ı değiştirdiğinde anında uygular."""
-        simdi_ts = _time.time()
+        simdi_ts = _time.monotonic()
         if simdi_ts - self._son_ayar_kontrol_ts < 10.0:
             return
         self._son_ayar_kontrol_ts = simdi_ts
@@ -3939,7 +3991,7 @@ class AkilliTahtaKilidi:
                         self.kayan_pencere.attributes("-topmost", True)
                         self.kayan_pencere.lift()
                 else:
-                    simdi_odak_ts = _time.time()
+                    simdi_odak_ts = _time.monotonic()
                     if self.kayan_pencere is not None and self._aktif_kayan_metin:
                         if not self.kayan_pencere.winfo_viewable():
                             self.kayan_pencere.deiconify()
@@ -4078,7 +4130,14 @@ class AkilliTahtaKilidi:
                     pass
     def zaman_kontrol(self):
         self._ayarlari_canli_yenile()
-        simdi = datetime.now()
+        self._ag_saati_senkronize_baslat()
+        simdi = self._gercek_simdi()
+        # Sistem saati kurcalandiysa (gercek saatten >90 sn sapma) manuel acik donemi sifirla
+        try:
+            if abs((datetime.now() - simdi).total_seconds()) > 90:
+                self.manuel_acilan_donem = None
+        except Exception:
+            pass
         bugun = simdi.date()
         uyari_sn = self.ayarlar.get("uyari_saniye", 20)
         if bugun != self.son_tarih:
@@ -4219,7 +4278,7 @@ class AkilliTahtaKilidi:
                     self._uyari_goster("TAHTA KAPANIYOR", kapatma_kalan_sn, self.tema["KIRMIZI"])
                 else:
                     self._uyari_gizle()
-        simdi_epoch = _time.time()
+        simdi_epoch = _time.monotonic()
         if int(simdi_epoch) % 20 == 0:
             self._canli_durum_raporla_baslat()
         if self._son_heartbeat_ts == 0.0 or (simdi_epoch - self._son_heartbeat_ts >= getattr(self, "_hb_aralik_sn", 300.0)):
