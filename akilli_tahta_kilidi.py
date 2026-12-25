@@ -50,7 +50,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.48"
+SURUM = "19.49"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -1381,6 +1381,11 @@ class AkilliTahtaKilidi:
         self._hatirlatma_180_gosterildi = False
         self._hatirlatma_ek_sn = 0
         self._hatirlatma_ek_gosterildi = False
+        self.kapanma_uzatma_pencere = None
+        self._kapanma_uzatma_sayac_lbl = None
+        self._kapanma_hedef_dt = None
+        self._uzatma_bitis_dt = None
+        self._kapanma_uyari_anahtar = ""
         self.root.protocol("WM_DELETE_WINDOW", self.engelle)
         self._kisayollari_engelle()
         self.root.withdraw()
@@ -1591,6 +1596,236 @@ class AkilliTahtaKilidi:
             except tk.TclError:
                 pass
             self.hatirlatma_pencere = None
+
+    def _kapanma_uzatma_kapat(self):
+        if getattr(self, "kapanma_uzatma_pencere", None) is not None:
+            try:
+                self.kapanma_uzatma_pencere.destroy()
+            except tk.TclError:
+                pass
+            self.kapanma_uzatma_pencere = None
+            self._kapanma_uzatma_sayac_lbl = None
+
+    def _kapanma_uzatma_penceresi_goster(self, kalan_sn: int):
+        if getattr(self, "kapanma_uzatma_pencere", None) is not None:
+            try:
+                if self.kapanma_uzatma_pencere.winfo_exists():
+                    if self._kapanma_uzatma_sayac_lbl is not None:
+                        dk, sn = divmod(max(0, int(kalan_sn)), 60)
+                        self._kapanma_uzatma_sayac_lbl.config(
+                            text=f"Tahta {dk:02d}:{sn:02d} sonra otomatik kapatılacaktır."
+                        )
+                    self.kapanma_uzatma_pencere.attributes("-topmost", True)
+                    self.kapanma_uzatma_pencere.lift()
+                    return
+            except tk.TclError:
+                self.kapanma_uzatma_pencere = None
+
+        self._uyari_sesi_cal()
+        t = self.tema
+        w = self._px(600)
+
+        win = tk.Toplevel(self.root)
+        win.title("Otomatik Kapanma Uyarısı — Süre Uzatma")
+        win.resizable(False, False)
+        win.attributes("-topmost", True)
+        win.configure(bg=t["BG_KART"])
+
+        cerceve = tk.Frame(
+            win,
+            bg=t["BG_KART"],
+            highlightbackground=t["KIRMIZI"],
+            highlightthickness=max(2, self._px(3)),
+            padx=self._px(24),
+            pady=self._px(18),
+        )
+        cerceve.pack(fill="both", expand=True)
+
+        tk.Label(
+            cerceve,
+            text="OTOMATİK KAPANMA UYARISI",
+            font=("DejaVu Sans", self._fs(12), "bold"),
+            fg=t["KIRMIZI"],
+            bg=t["BG_KART"],
+        ).pack(pady=(0, self._px(4)))
+
+        tk.Label(
+            cerceve,
+            text="Tahta 2 dakika içerisinde kapatılacaktır.",
+            font=("DejaVu Sans", self._fs(17), "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+            justify="center",
+        ).pack(pady=(0, self._px(4)))
+
+        dk0, sn0 = divmod(max(0, int(kalan_sn)), 60)
+        sayac_lbl = tk.Label(
+            cerceve,
+            text=f"Tahta {dk0:02d}:{sn0:02d} sonra otomatik kapatılacaktır.",
+            font=("DejaVu Sans", self._fs(13), "bold"),
+            fg=t["ALTIN"],
+            bg=t["BG_KART"],
+        )
+        sayac_lbl.pack(pady=(0, self._px(12)))
+        self._kapanma_uzatma_sayac_lbl = sayac_lbl
+
+        tk.Label(
+            cerceve,
+            text="Yönetici Parolası ile tahtayı kaç dakika açık tutmak istiyorsunuz?",
+            font=("DejaVu Sans", self._fs(12), "bold"),
+            fg=t["VURGU"],
+            bg=t["BG_KART"],
+            wraplength=w - self._px(48),
+            justify="center",
+        ).pack(pady=(0, self._px(8)))
+
+        sure_var = tk.IntVar(value=30)
+        sure_f = tk.Frame(cerceve, bg=t["BG_KART"])
+        sure_f.pack(pady=(0, self._px(12)))
+        for dk_sec in (15, 30, 45, 60, 90, 120):
+            tk.Radiobutton(
+                sure_f,
+                text=f"{dk_sec} dk",
+                variable=sure_var,
+                value=dk_sec,
+                font=("DejaVu Sans", self._fs(11), "bold"),
+                fg=t["METIN"],
+                bg=t["BG_KART"],
+                selectcolor=t["BG_GIRIS"],
+                activebackground=t["BG_KART"],
+                activeforeground=t["VURGU"],
+                cursor="hand2",
+            ).pack(side="left", padx=self._px(6))
+
+        giris_f = tk.Frame(cerceve, bg=t["BG_KART"])
+        giris_f.pack(pady=(0, self._px(6)))
+        tk.Label(
+            giris_f,
+            text="Yönetici Parolası:",
+            font=("DejaVu Sans", self._fs(11), "bold"),
+            fg=t["METIN"],
+            bg=t["BG_KART"],
+        ).pack(side="left", padx=(0, self._px(8)))
+        sifre_v = tk.StringVar()
+        sifre_e = tk.Entry(
+            giris_f,
+            textvariable=sifre_v,
+            show="•",
+            font=("DejaVu Sans", self._fs(14)),
+            fg=t["METIN"],
+            bg=t["BG_GIRIS"],
+            insertbackground=t["METIN"],
+            relief="flat",
+            width=18,
+            justify="center",
+        )
+        sifre_e.pack(side="left", ipady=self._px(5))
+
+        hata_l = tk.Label(
+            cerceve,
+            text="",
+            font=("DejaVu Sans", self._fs(10), "bold"),
+            fg="#FCA5A5",
+            bg=t["BG_KART"],
+        )
+        hata_l.pack(pady=(self._px(2), self._px(6)))
+
+        def _uzat_onayla(_e=None):
+            girilen = sifre_v.get()
+            if yonetici_sifresi_dogru_mu(girilen, self.ayarlar) or etap_yetkili_sifresi_dogru_mu(girilen, self.ayarlar):
+                secilen_dk = int(sure_var.get() or 30)
+                simdi_u = self._gercek_simdi()
+                self._uzatma_bitis_dt = simdi_u + timedelta(minutes=secilen_dk)
+                self.kapatma_tetiklendi_bugun = False
+                self._kapanma_uyari_anahtar = ""
+                self._kapanma_uzatma_kapat()
+                if self.kilitli:
+                    self.kilidi_ac()
+            else:
+                sifre_v.set("")
+                hata_l.config(text="Hatalı yönetici parolası! Lütfen tekrar deneyin.")
+                sifre_e.focus_force()
+
+        btn_f = tk.Frame(cerceve, bg=t["BG_KART"])
+        btn_f.pack(pady=(0, self._px(6)))
+        tk.Button(
+            btn_f,
+            text="Süreyi Uzat ve Açık Tut",
+            command=_uzat_onayla,
+            font=("DejaVu Sans", self._fs(12), "bold"),
+            fg="#05070D",
+            bg=t["YESIL"],
+            activebackground="#4ADE80",
+            relief="flat",
+            padx=self._px(18),
+            pady=self._px(7),
+            cursor="hand2",
+        ).pack(side="left", padx=(0, self._px(8)))
+
+        klv_acik = {"val": False}
+        klv_f = tk.Frame(cerceve, bg=t["BG_KART"])
+        for satir in (
+            ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "+", "!"],
+            ["q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü"],
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i", "-"],
+            ["z", "x", "c", "v", "b", "n", "m", "ö", "ç", "⌫", "Sil"],
+        ):
+            sf = tk.Frame(klv_f, bg=t["BG_KART"])
+            sf.pack(pady=1)
+            for tus in satir:
+                if tus == "⌫":
+                    cmd_k = lambda: sifre_v.set(sifre_v.get()[:-1])
+                    wk = 3
+                elif tus == "Sil":
+                    cmd_k = lambda: sifre_v.set("")
+                    wk = 4
+                else:
+                    cmd_k = lambda ch=tus: (sifre_v.set(sifre_v.get() + ch), sifre_e.icursor(tk.END))
+                    wk = 2
+                tk.Button(
+                    sf, text=tus, command=cmd_k, font=("DejaVu Sans", 10, "bold"),
+                    fg=t["METIN"], bg=t["BG_GIRIS"], activebackground=t["VURGU"],
+                    activeforeground="#05070D", relief="flat", width=wk, pady=3, cursor="hand2"
+                ).pack(side="left", padx=1)
+
+        def _klv_toggle():
+            klv_acik["val"] = not klv_acik["val"]
+            if klv_acik["val"]:
+                klv_f.pack(pady=(self._px(6), 0))
+                klv_btn.config(text="Klavyeyi Gizle")
+            else:
+                klv_f.pack_forget()
+                klv_btn.config(text="Ekran Klavyesi")
+            win.update_idletasks()
+            rw2 = max(w, win.winfo_reqwidth() + self._px(24))
+            rh2 = win.winfo_reqheight() + self._px(16)
+            win.geometry(f"{rw2}x{rh2}+{max(12, (self.ekran_w - rw2)//2)}+{max(12, (self.ekran_h - rh2)//2)}")
+
+        klv_btn = tk.Button(
+            btn_f,
+            text="Ekran Klavyesi",
+            command=_klv_toggle,
+            font=("DejaVu Sans", self._fs(11), "bold"),
+            fg=t["METIN"],
+            bg=t["BG_GIRIS"],
+            relief="flat",
+            padx=self._px(12),
+            pady=self._px(7),
+            cursor="hand2",
+        )
+        klv_btn.pack(side="left")
+
+        sifre_e.bind("<Return>", _uzat_onayla)
+        sifre_e.bind("<KP_Enter>", _uzat_onayla)
+        win.protocol("WM_DELETE_WINDOW", self.engelle)
+        win.update_idletasks()
+        rw = max(w, win.winfo_reqwidth() + self._px(24))
+        rh = win.winfo_reqheight() + self._px(16)
+        win.geometry(f"{rw}x{rh}+{max(12, (self.ekran_w - rw)//2)}+{max(12, (self.ekran_h - rh)//2)}")
+        win.lift()
+        win.focus_force()
+        sifre_e.focus_force()
+        self.kapanma_uzatma_pencere = win
 
     def _uyari_wav_hazirla(self) -> str:
         """Harici dosya gerektirmeden yumusak, net iki tonlu bildirim zil sesi (.wav) uretir."""
@@ -4092,6 +4327,12 @@ class AkilliTahtaKilidi:
                     self.yonetici_pencere.lift()
             except tk.TclError:
                 pass
+        elif getattr(self, "kapanma_uzatma_pencere", None) is not None and self.kapanma_uzatma_pencere.winfo_exists():
+            try:
+                self.kapanma_uzatma_pencere.attributes("-topmost", True)
+                self.kapanma_uzatma_pencere.lift()
+            except tk.TclError:
+                pass
         elif self.uyari_pencere is not None:
             try:
                 if self.uyari_pencere.winfo_viewable():
@@ -4230,18 +4471,35 @@ class AkilliTahtaKilidi:
         self._silinecek_dosyalari_temizle()
         self._medya_kontrol_et()
         self._baglanti_ve_youtube_kontrol_et()
-        # Okul çıkış otomatik kapanması: YALNIZCA okul günü 15:55-15:56 penceresinde (akşam/hafta sonu bakımda ASLA kapatmaz!)
+        # Okul çıkış otomatik kapanması & Süre Uzatma (2 dakika önce uyarı penceresi + yönetici parolası ile uzatma)
         kapatma_kalan_sn = None
-        kap_saati = self.ayarlar.get("cikis_kapatma_saati", "17:30")
-        if kap_saati and simdi.weekday() < 5:
-            try:
-                kapatma_dt = datetime.combine(bugun, parse_saat(kap_saati))
-                kapatma_kalan_sn = int((kapatma_dt - simdi).total_seconds())
-                if not self.kapatma_tetiklendi_bugun and kapanma_penceresinde_mi(simdi, self.ayarlar):
-                    self.kapatma_tetiklendi_bugun = True
-                    self._tahtayi_kapat()
-            except ValueError:
-                pass
+        if self._uzatma_bitis_dt is not None:
+            kapatma_kalan_sn = int((self._uzatma_bitis_dt - simdi).total_seconds())
+            if 0 < kapatma_kalan_sn <= 120:
+                self._kapanma_uzatma_penceresi_goster(kapatma_kalan_sn)
+            elif kapatma_kalan_sn <= 0:
+                self._kapanma_uzatma_kapat()
+                self._uzatma_bitis_dt = None
+                self.kapatma_tetiklendi_bugun = True
+                self._tahtayi_kapat()
+            else:
+                self._kapanma_uzatma_kapat()
+        else:
+            kap_saati = self.ayarlar.get("cikis_kapatma_saati", "17:30")
+            if kap_saati and simdi.weekday() < 5:
+                try:
+                    kapatma_dt = datetime.combine(bugun, parse_saat(kap_saati))
+                    kapatma_kalan_sn = int((kapatma_dt - simdi).total_seconds())
+                    if 0 < kapatma_kalan_sn <= 120:
+                        self._kapanma_uzatma_penceresi_goster(kapatma_kalan_sn)
+                    elif not self.kapatma_tetiklendi_bugun and kapanma_penceresinde_mi(simdi, self.ayarlar):
+                        self._kapanma_uzatma_kapat()
+                        self.kapatma_tetiklendi_bugun = True
+                        self._tahtayi_kapat()
+                    else:
+                        self._kapanma_uzatma_kapat()
+                except ValueError:
+                    pass
         if self.kilitli:
             self._sesi_kapat()
             self._sistem_klavyelerini_kapat()
@@ -4284,6 +4542,15 @@ class AkilliTahtaKilidi:
                     self.kilitle(aciklama="Yönetici Kilit Modu")
                     self.root.after(1000, self.zaman_kontrol)
                     return
+        # 1.8. AKŞAM DERSİ / KAPANMA SÜRESİ UZATMA AKTİFSE TAHTA AÇIK KALIR
+        if self._uzatma_bitis_dt is not None and simdi < self._uzatma_bitis_dt:
+            self.mesai_disi_dogrulama_aktif = False
+            self._uyari_gizle()
+            self._acilis_uyari_gizle()
+            if self.kilitli:
+                self.kilidi_ac()
+            self.root.after(1000, self.zaman_kontrol)
+            return
         # 2. HAFTA SONU (KİLİT KAPALI) VEYA BAKIM OTURUMU
         if self.ayarlar.get("kilit_pasif") or hafta_sonu_serbest_mi(simdi, self.ayarlar) or self._bakim_serbest_mi(simdi):
             self.mesai_disi_dogrulama_aktif = False
@@ -4339,7 +4606,7 @@ class AkilliTahtaKilidi:
                         self.mesai_disi_kalan_hak = self.ayarlar.get("mesai_disi_max_hak", 3)
                         self.mesai_disi_kalan_sn = self.ayarlar.get("mesai_disi_sure_sn", 60)
                     self._acilis_uyari_gizle()
-                    self.sifre_baslik_lbl.config(text="Lütfen Etap Yetkili şifresini girin")
+                    self.sifre_baslik_lbl.config(text="Yönetici Şifresi (Etap Yetkili şifresini giriniz)")
                     self.kalan_etiket.config(
                         text=f"Lütfen Etap Yetkili şifresini girin  •  Kalan süre: {self.mesai_disi_kalan_sn} sn  •  Kalan hak: {self.mesai_disi_kalan_hak}"
                     )
@@ -4349,7 +4616,7 @@ class AkilliTahtaKilidi:
                     if not panel_acik:
                         # Tahta kendi kendine kapanmasin; yalnizca kilitli beklesin (kapanma sadece cikis saatinde veya uzak komutla olur)
                         self.kalan_etiket.config(
-                            text="Eğitim saati dışı — Tahta kilitli. Açmak için Etap Yetkili şifresini girin."
+                            text="Eğitim saati dışı — Tahta kilitli. Açmak için yönetici şifresi (Etap Yetkili şifresi) giriniz."
                         )
                 elif sonraki_dt is not None:
                     self.mesai_disi_dogrulama_aktif = False
