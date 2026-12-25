@@ -6,11 +6,21 @@
       ],
       "kayan_yazi": "[2026-12-24 12:24 | 2026-12-25 12:42] Ortak Sınav Takvimi Belli Olmuştur.",
       "kayan_yazi_konum": "alt",
-      "kayan_yazi_ofset_px": -60,
-      "yayin_ortami": "her_zaman",
+      "kayan_yazi_ofset_px": -70,
+      "yayin_ortami": "derste",
       "yayin_baslangic": "2026-12-24 12:24",
       "yayin_bitis": "2026-12-25 12:42",
-      "yayin_bitis_modu": "tarih_saat"
+      "yayin_bitis_modu": "tarih_saat",
+      "tekrar_tipi": "tek_sefer",
+      "tekrar_gunler": [
+        "Pazartesi",
+        "Salı",
+        "Çarşamba",
+        "Perşembe",
+        "Cuma"
+      ],
+      "gunluk_bas_saat": "08:30",
+      "gunluk_bit_saat": "17:30"
     },
     {
       "hedef": [
@@ -30,5 +40,5 @@
       "oto_sil_7gun": true
     }
   ],
-  "imza_sha256": "2b6680dc24c2bf0097d719b3996671d00aae29bc1dbeb9793dac51063862792b"
+  "imza_sha256": "cd8c1d4f54c6c71be0c5dad6218eab55a11b1c77ba0b1e8e4617e792c67d6307"
 }
