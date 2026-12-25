@@ -50,7 +50,7 @@ except ImportError:
 # ==============================================================================
 # SABİTLER VE VARSAYILAN AYARLAR
 # ==============================================================================
-SURUM = "19.45"
+SURUM = "19.48"
 OKUL_ADI = "AYŞE EGE MESLEKİ VE TEKNİK ANADOLU LİSESİ"
 BOLUM_ADI = "BİLİŞİM TEKNOLOJİLERİ ALANI"
 TELIF_METNI = "Teknolog Yazılım (Bilişim Teknolojileri Alanı Yazılım Ekibi)  •  Beyoğlu / Ayşe Ege MTAL"
@@ -570,7 +570,12 @@ def sinif_kurallari_uygula(temel_ayar: dict, sinif_veri: dict) -> dict:
         "kayan_yazi_ofset_px", "yayin_ortami", "yayin_baslangic", "yayin_bitis", "yayin_bitis_modu",
         "medya_url", "medya_tipi", "medya_adi", "medya_aksiyon", "medya_modu", "medya_baslangic", "medya_bitis", "medya_bitis_modu", "link_url", "youtube_url", "link_aciklama", "uyari_saniye",
         "ders_araliklari", "gunluk_ders_programlari", "cikis_kapatma_saati", "sabah_acilis_izni",
-        "hafta_sonu_kilitli", "tema", "kilit_pasif", "yeniden_tetikle_id", "uzak_komut", "uzak_komut_id"
+        "hafta_sonu_kilitli", "tema", "kilit_pasif", "yeniden_tetikle_id", "uzak_komut", "uzak_komut_id",
+        "kilit_modu", "kilit_modu_baslangic", "kilit_modu_bitis",
+        "tekrar_tipi", "tekrar_gunler", "gunluk_bas_saat", "gunluk_bit_saat",
+        "medya_tekrar_tipi", "medya_tekrar_gunler", "medya_gunluk_bas_saat", "medya_gunluk_bit_saat",
+        "medya_kalicilik", "medya_klasore_topla", "gunde_bir_kez_ac",
+        "medya_acilis_saati", "medya_tekrar_dk"
     )
     for kural in kurallar:
         if not isinstance(kural, dict):
@@ -839,6 +844,10 @@ def ortama_ve_zamana_uygun_mu(
     bas_str: str,
     bit_str: str,
     bitis_modu: str = "tarih_saat",
+    tekrar_tipi: str = "tek_sefer",
+    tekrar_gunler: list = None,
+    gunluk_bas_saat: str = "",
+    gunluk_bit_saat: str = "",
 ) -> tuple[bool, bool]:
     """
     Dönüş: (su_an_gosterilsin_mi, arka_planda_bekletilsin_mi)
@@ -854,6 +863,25 @@ def ortama_ve_zamana_uygun_mu(
         return (False, True)
     if bit_dt is not None and simdi_dt >= bit_dt:
         return (False, False)
+
+    t_tip = (tekrar_tipi or "tek_sefer").strip().lower()
+    if t_tip == "secili_gunler" and isinstance(tekrar_gunler, list) and tekrar_gunler:
+        gun_adlari = ("Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar")
+        bugun_ad = gun_adlari[simdi_dt.weekday()] if 0 <= simdi_dt.weekday() < 7 else ""
+        if bugun_ad not in tekrar_gunler:
+            return (False, True)
+
+    if t_tip in ("her_gun", "secili_gunler") or (gunluk_bas_saat and gunluk_bit_saat):
+        gb = (gunluk_bas_saat or "").strip()
+        gt = (gunluk_bit_saat or "").strip()
+        if gb and gt:
+            try:
+                t_bas = parse_saat(gb)
+                t_bit = parse_saat(gt)
+                if not (t_bas <= simdi_dt.time() < t_bit):
+                    return (False, True)
+            except ValueError:
+                pass
 
     derste_mi = aktif_ders_bul(simdi_dt, ayar) is not None
     teneffuste_mi = (not derste_mi) and egitim_gunu_ve_saati_icinde_mi(simdi_dt, ayar)
@@ -1535,8 +1563,10 @@ class AkilliTahtaKilidi:
         except tk.TclError:
             pass
     def _fs(self, pt: int) -> int:
-        """Ekran yuksekligine gore DPI'dan bagimsiz piksel tabanli yazi boyutu (Vestel 1080p ve Aidata 4K birebir orantili)."""
-        oran = max(0.75, min(2.2, self.ekran_h / 1080.0))
+        """Vestel 1080p (100%) ve Aidata 4K (200% olcekleme) icin tasmayan piksel tabanli yazi boyutu."""
+        oran = max(0.75, min(1.55, self.ekran_h / 1080.0))
+        if self.ekran_h >= 1800:
+            oran = min(oran, 1.38)
         px = int(round(pt * (96.0 / 72.0) * oran))
         return -max(10, px)
 
@@ -1809,7 +1839,8 @@ class AkilliTahtaKilidi:
         except OSError:
             pass
     def _kayan_yazi_penceresi_olustur(self):
-        h = 72
+        h = int(round(72 * min(1.5, self._olcek)))
+        self._kayan_h = h
         y = max(0, self.ekran_h - h)
         pencere = tk.Toplevel(self.root)
         pencere.overrideredirect(True)
@@ -1826,16 +1857,16 @@ class AkilliTahtaKilidi:
             bd=0,
         )
         tuval.pack(fill="both", expand=True)
-        # Üstte ve altta kalın parlak sarı (#F59E0B) şerit çizgisi
-        tuval.create_rectangle(0, 0, self.ekran_w, 4, fill="#F59E0B", outline="")
-        tuval.create_rectangle(0, h - 4, self.ekran_w, h, fill="#F59E0B", outline="")
-        # Belirginlik için koyu gölge + parlak yüksek kontrastlı ana yazı
+        serit_h = max(4, int(round(4 * min(1.5, self._olcek))))
+        tuval.create_rectangle(0, 0, self.ekran_w, serit_h, fill="#F59E0B", outline="")
+        tuval.create_rectangle(0, h - serit_h, self.ekran_w, h, fill="#F59E0B", outline="")
+        kayan_font = ("DejaVu Sans", self._fs(24), "bold")
         golge_id = tuval.create_text(
             self.ekran_w + 42,
             (h // 2) + 2,
             text="",
             anchor="w",
-            font=("DejaVu Sans", 27, "bold"),
+            font=kayan_font,
             fill="#000000",
         )
         metin_id = tuval.create_text(
@@ -1843,7 +1874,7 @@ class AkilliTahtaKilidi:
             (h // 2),
             text="",
             anchor="w",
-            font=("DejaVu Sans", 27, "bold"),
+            font=kayan_font,
             fill="#FFF7CC",
         )
         pencere.withdraw()
@@ -1866,6 +1897,10 @@ class AkilliTahtaKilidi:
             self.ayarlar.get("yayin_baslangic", ""),
             self.ayarlar.get("yayin_bitis", ""),
             self.ayarlar.get("yayin_bitis_modu", "tarih_saat"),
+            tekrar_tipi=self.ayarlar.get("tekrar_tipi", "tek_sefer"),
+            tekrar_gunler=self.ayarlar.get("tekrar_gunler") or [],
+            gunluk_bas_saat=self.ayarlar.get("gunluk_bas_saat", ""),
+            gunluk_bit_saat=self.ayarlar.get("gunluk_bit_saat", ""),
         )
         if not goster_uygun:
             metin = ""
@@ -1899,15 +1934,19 @@ class AkilliTahtaKilidi:
                     self.kayan_tuval.itemconfig(self.kayan_golge_id, text=yazi)
                     self.kayan_tuval.itemconfig(self.kayan_metin_id, text=yazi)
                     self._kayan_x = float(self.ekran_w + 30)
-                    self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, 37)
-                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, 35)
-                h_band = 72
+                    self.kayan_tuval.coords(self.kayan_golge_id, self._kayan_x + 2, (self._kayan_h // 2) + 2)
+                    self.kayan_tuval.coords(self.kayan_metin_id, self._kayan_x, self._kayan_h // 2)
+                h_band = int(getattr(self, "_kayan_h", 72))
                 if self.kilitli:
                     # Kilit ekranında konum sabit en alttadır ve değişmez
                     y_pos = max(0, self.ekran_h - h_band)
                 else:
                     konum = (self.ayarlar.get("kayan_yazi_konum") or "alt").strip().lower()
-                    ofset_px = int(self.ayarlar.get("kayan_yazi_ofset_px") or 0)
+                    ofset_ham = int(self.ayarlar.get("kayan_yazi_ofset_px") or 0)
+                    if konum == "alt" and ofset_ham == 0 and self.ekran_h >= 1800:
+                        ofset_px = -int(round(56 * self._olcek))
+                    else:
+                        ofset_px = int(round(ofset_ham * self._olcek))
                     if konum == "ust":
                         y_pos = 0
                     elif konum == "orta":
@@ -1942,8 +1981,8 @@ class AkilliTahtaKilidi:
                     if self._kayan_x < -tahmini_genislik:
                         self._kayan_x = float(self.ekran_w + 30)
                     ix = int(self._kayan_x)
-                    self.kayan_tuval.coords(self.kayan_golge_id, ix + 2, 38)
-                    self.kayan_tuval.coords(self.kayan_metin_id, ix, 36)
+                    self.kayan_tuval.coords(self.kayan_golge_id, ix + 2, (self._kayan_h // 2) + 2)
+                    self.kayan_tuval.coords(self.kayan_metin_id, ix, self._kayan_h // 2)
             except tk.TclError:
                 pass
         self.root.after(33, self._kayan_yazi_animasyon)
@@ -1984,7 +2023,8 @@ class AkilliTahtaKilidi:
         if self._okul_logo_img:
             self.sol_logo_lbl.pack()
         self.sol_yazi_lbl = tk.Label(
-            self.sol_ic, text="Beyoğlu / Ayşe Ege MTAL", font=("DejaVu Sans", self._fs(14), "bold"), fg=t["METIN"], bg=t["BG_ANA"]
+            self.sol_ic, text="Beyoğlu / Ayşe Ege MTAL", font=("DejaVu Sans", self._fs(13), "bold"), fg=t["METIN"], bg=t["BG_ANA"],
+            wraplength=max(220, int(self.ekran_w * 0.21)), justify="center"
         )
         self.sol_yazi_lbl.pack(pady=(10, 0))
         # ORTA SÜTUN: SAAT, GERİ SAYIM VE YÖNETİCİ GİRİŞİ
@@ -2118,7 +2158,8 @@ class AkilliTahtaKilidi:
         if self._bolum_logo_img:
             self.sag_logo_lbl.pack()
         self.sag_yazi_lbl = tk.Label(
-            self.sag_ic, text="Bilişim Teknolojileri Alanı", font=("DejaVu Sans", self._fs(14), "bold"), fg=t["METIN"], bg=t["BG_ANA"]
+            self.sag_ic, text="Bilişim Teknolojileri Alanı", font=("DejaVu Sans", self._fs(13), "bold"), fg=t["METIN"], bg=t["BG_ANA"],
+            wraplength=max(220, int(self.ekran_w * 0.21)), justify="center"
         )
         self.sag_yazi_lbl.pack(pady=(10, 0))
         # ALT BÖLÜM: ZEKA BİLMECESİ + MEB GÜN/SÖZ BANDI + © 2026 TELİF
@@ -3466,9 +3507,29 @@ class AkilliTahtaKilidi:
             self.ayarlar.get("medya_baslangic", ""),
             self.ayarlar.get("medya_bitis", ""),
             self.ayarlar.get("medya_bitis_modu", "tarih_saat"),
+            tekrar_tipi=self.ayarlar.get("medya_tekrar_tipi", "tek_sefer"),
+            tekrar_gunler=self.ayarlar.get("medya_tekrar_gunler") or [],
+            gunluk_bas_saat=self.ayarlar.get("medya_gunluk_bas_saat", ""),
+            gunluk_bit_saat=self.ayarlar.get("medya_gunluk_bit_saat", ""),
         )
+        if not goster_uygun and not _beklemede and (self.ayarlar.get("medya_kalicilik") == "sure_bitince_sil"):
+            son_hedef = getattr(self, "_son_indirilen_belge_yolu", "")
+            if son_hedef and os.path.isfile(son_hedef):
+                try:
+                    os.remove(son_hedef)
+                    self._son_indirilen_belge_yolu = ""
+                except OSError:
+                    pass
         if medya_modu == "kilit_kapali" and self.kilitli:
             goster_uygun = False
+
+        acilis_s = (self.ayarlar.get("medya_acilis_saati") or "").strip()
+        if goster_uygun and acilis_s:
+            try:
+                if simdi_dt.time() < parse_saat(acilis_s):
+                    goster_uygun = False
+            except ValueError:
+                pass
 
         medya_url = (self.ayarlar.get("medya_url") or "").strip() if goster_uygun else ""
         if not medya_url.startswith("http"):
@@ -3484,7 +3545,13 @@ class AkilliTahtaKilidi:
                 except Exception:
                     pass
             return
-        if medya_url == getattr(self, "_son_medya_url", ""):
+
+        tekrar_dk = int(self.ayarlar.get("medya_tekrar_dk") or 0)
+        simdi_mono = _time.monotonic()
+        son_acilis_mono = float(getattr(self, "_son_medya_acilis_mono", 0.0))
+        tekrar_zamani_geldi = (tekrar_dk > 0) and (son_acilis_mono > 0.0) and ((simdi_mono - son_acilis_mono) >= tekrar_dk * 60.0)
+
+        if medya_url == getattr(self, "_son_medya_url", "") and not tekrar_zamani_geldi:
             if getattr(self, "_medya_pencere", None) is not None:
                 try:
                     if not self._medya_pencere.winfo_viewable():
@@ -3493,6 +3560,7 @@ class AkilliTahtaKilidi:
                     pass
             return
         self._son_medya_url = medya_url
+        self._son_medya_acilis_mono = simdi_mono
         medya_tipi = (self.ayarlar.get("medya_tipi") or "").strip().lower()
 
         def _indir_ve_goster():
@@ -3513,8 +3581,12 @@ class AkilliTahtaKilidi:
                     if not os.path.isdir(masaustu):
                         masaustu = os.path.join(os.path.expanduser("~"), "Desktop")
                     hedef_dizin = masaustu if os.path.isdir(masaustu) else tempfile.gettempdir()
+                    if self.ayarlar.get("medya_klasore_topla", False):
+                        hedef_dizin = os.path.join(hedef_dizin, "Okul_Belgeleri")
+                        os.makedirs(hedef_dizin, exist_ok=True)
                     temiz_ad = re.sub(r'[\\/:*?"<>|]+', "_", ham_ad) if ham_ad else f"belge{uzanti}"
                     hedef = os.path.join(hedef_dizin, temiz_ad)
+                    self._son_indirilen_belge_yolu = hedef
                 else:
                     hedef = os.path.join(tempfile.gettempdir(), f"akilli_tahta_medya_{hashlib.sha256(medya_url.encode()).hexdigest()[:12]}{uzanti}")
 
@@ -3528,7 +3600,11 @@ class AkilliTahtaKilidi:
                 d_hash = hashlib.sha256(medya_url.encode("utf-8")).hexdigest()[:12]
                 gorunen_ad = os.path.basename(hedef)
                 if belge_mi:
-                    if aksiyon != "indir":
+                    bugun_anahtar = f"{datetime.now().strftime('%Y-%m-%d')}|{medya_url}"
+                    gunde_bir = bool(self.ayarlar.get("gunde_bir_kez_ac", True)) and (int(self.ayarlar.get("medya_tekrar_dk") or 0) <= 0)
+                    zaten_acildi = gunde_bir and (bugun_anahtar == getattr(self, "_son_acilan_belge_gun_anahtar", ""))
+                    if aksiyon != "indir" and not zaten_acildi:
+                        self._son_acilan_belge_gun_anahtar = bugun_anahtar
                         if os.name == "nt":
                             os.startfile(hedef)
                         else:
@@ -4180,6 +4256,34 @@ class AkilliTahtaKilidi:
                 self.kilitle(aciklama="Manuel Kilit")
                 self.root.after(1000, self.zaman_kontrol)
                 return
+        # 1.5. TAHTA KİLİT İSTİSNASI (AÇIK TUT / KİLİTLİ TUT — SÜRE BİTİNCE OTOMATİK NORMALE DÖNER)
+        k_mod = (self.ayarlar.get("kilit_modu") or "normal").strip().lower()
+        if k_mod in ("acik_tut", "kilitli_tut"):
+            km_bas = _tarih_saat_coz(self.ayarlar.get("kilit_modu_baslangic", ""), bitis_mi=False)
+            km_bit = _tarih_saat_coz(self.ayarlar.get("kilit_modu_bitis", ""), bitis_mi=True)
+            istisna_aktif = True
+            if km_bas is not None and simdi < km_bas:
+                istisna_aktif = False
+            if km_bit is not None and simdi >= km_bit:
+                istisna_aktif = False
+            if istisna_aktif:
+                if k_mod == "acik_tut":
+                    self.mesai_disi_dogrulama_aktif = False
+                    self._uyari_gizle()
+                    self._acilis_uyari_gizle()
+                    if self.kilitli:
+                        self.kilidi_ac()
+                    self.root.after(1000, self.zaman_kontrol)
+                    return
+                elif k_mod == "kilitli_tut":
+                    self.mesai_disi_dogrulama_aktif = False
+                    self._uyari_gizle()
+                    self._acilis_uyari_gizle()
+                    bit_bilgi = f" ({km_bit.strftime('%H:%M')} saatine kadar)" if km_bit else " (Gün boyu)"
+                    self.kalan_etiket.config(text=f"Yönetici tarafından kilitli tutma modu aktif{bit_bilgi}.")
+                    self.kilitle(aciklama="Yönetici Kilit Modu")
+                    self.root.after(1000, self.zaman_kontrol)
+                    return
         # 2. HAFTA SONU (KİLİT KAPALI) VEYA BAKIM OTURUMU
         if self.ayarlar.get("kilit_pasif") or hafta_sonu_serbest_mi(simdi, self.ayarlar) or self._bakim_serbest_mi(simdi):
             self.mesai_disi_dogrulama_aktif = False
